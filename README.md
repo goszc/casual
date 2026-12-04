@@ -9,6 +9,9 @@
 ## O que tem
 
 - **Agentes com nome, emoji, cor, persona, pasta própria, modelo e autonomia.**
+- **Chats simples** com o contexto global, separados dos agentes — o modo “ChatGPT” do Casual.
+- **Ações de chat** no botão direito ou no menu `...`: renomear, arquivar/desarquivar e excluir. Arquivadas ficam em uma seção recolhível.
+- **Memória persistente por agente**: cada turno concluído vira memória recuperável por BM25 lexical, com resumo e rotação; o agente lembra de conversas antigas mesmo fora da janela de contexto.
 - **Contexto global** compartilhado por todos os agentes (`~/Casual/_shared/GLOBAL.md`).
 - **Chat com streaming**, markdown, código com highlight, raciocínio recolhível e ledger vertical de ferramentas.
 - **Permissões inline**: leitura liberada; escrita, shell e acesso externo pedem aprovação com o recurso exato.
@@ -174,6 +177,12 @@ números em monoespaçada. Três temas: Papel, Tinta e Ametista.
 Referências estudadas para a UI: Linear, Vercel, Claude, ChatGPT, Perplexity, Raycast,
 LobeHub, Notion, Warp e Amie — mais os comentários do r/LocalLLaMA sobre cansaço de UI
 "bloated", settings escondidos e falta de contexto visível.
+
+## Memória
+
+A memória fica em `data/memory/<agente>.jsonl`, deduplicada e recuperada por BM25 antes de
+cada prompt. O agente recebe até 8 memórias relevantes + um resumo, limitado a 4.000
+caracteres. Detalhes e limites: [`docs/MEMORY.md`](docs/MEMORY.md).
 
 ## Mídia
 
