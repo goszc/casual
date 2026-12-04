@@ -102,6 +102,34 @@ export type Bootstrap = {
   opencode: string
 }
 
+export type MemoryEntry = {
+  id: string
+  ts: number
+  sessionID: string
+  role: "user" | "assistant"
+  text: string
+  tags: string[]
+  score?: number
+}
+
+export type MemoryStats = {
+  entries: number
+  bytes: number
+  archives: number
+  limits: {
+    maxEntries: number
+    maxBytes: number
+    maxArchives: number
+  }
+}
+
+export type MemoryPage = {
+  agent: string
+  summary: string
+  stats: MemoryStats
+  entries: MemoryEntry[]
+}
+
 export type EventEnvelope<T = Record<string, unknown>> = {
   id: string
   created: number
