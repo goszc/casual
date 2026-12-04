@@ -169,14 +169,16 @@ export function CommandPalette({
 
   const items: PaletteItem[] = [
     ...actions,
-    ...agents.map<PaletteItem>((agent) => ({
-      kind: "agent",
-      id: `agent:${agent.id}`,
-      label: agent.name,
-      hint: agent.id === activeAgent?.id ? "atual" : agent.model?.modelID,
-      agent,
-      run: () => void selectAgent(agent.id, { openLatest: true }),
-    })),
+    ...agents
+      .filter((agent) => !agent.hidden)
+      .map<PaletteItem>((agent) => ({
+        kind: "agent",
+        id: `agent:${agent.id}`,
+        label: agent.name,
+        hint: agent.id === activeAgent?.id ? "atual" : agent.model?.modelID,
+        agent,
+        run: () => void selectAgent(agent.id, { openLatest: true }),
+      })),
     ...chats.map<PaletteItem>((chat) => ({
       kind: "chat",
       id: `chat:${chat.id}`,
@@ -607,7 +609,7 @@ export function ContextSheet({ open, onClose }: { open: boolean; onClose: () => 
       title="Contexto global"
       footer={
         <>
-          <span className="sheet__note">{text.length} caracteres · {agents.length} agentes</span>
+          <span className="sheet__note">{text.length} caracteres · {agents.filter((agent) => !agent.hidden).length} agentes</span>
           <span className="spacer" />
           <button type="button" className="btn btn--ghost" onClick={onClose}>
             Fechar
@@ -1028,7 +1030,8 @@ export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => v
   const [repo, setRepo] = useState<{ url: string; fullName: string } | null>(null)
   const [error, setError] = useState("")
 
-  const agent = agents.find((item) => item.id === agentId) || agents[0]
+  const publishAgents = agents.filter((item) => !item.hidden)
+  const agent = agents.find((item) => item.id === agentId) || publishAgents[0]
 
   async function refreshStatus() {
     try {
@@ -1199,7 +1202,7 @@ export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => v
                 }
               }}
             >
-              {agents.map((item) => (
+              {publishAgents.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>

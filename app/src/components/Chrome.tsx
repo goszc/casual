@@ -148,9 +148,27 @@ export function Sidebar({
   onOpenSettings: () => void
   onOpenPalette: () => void
 }) {
-  const { agents, chats, models, spend, quota, agentId, chatId, selectAgent, openChat, theme, setTheme, status } =
-    useCasual()
+  const {
+    agents,
+    chats,
+    plainChats,
+    models,
+    spend,
+    quota,
+    agentId,
+    chatId,
+    activeAgent,
+    selectAgent,
+    newPlainChat,
+    openChat,
+    openPlainChat,
+    theme,
+    setTheme,
+    status,
+  } = useCasual()
   const [query, setQuery] = useState("")
+
+  const visibleAgents = useMemo(() => agents.filter((agent) => !agent.hidden), [agents])
 
   const detail = spend?.output
   const go = quota?.data?.go
@@ -163,6 +181,10 @@ export function Sidebar({
   const hasGo = Boolean(detail?.ok || go)
 
   const filtered = useMemo(() => chats.filter((chat) => !query || chat.title.toLowerCase().includes(query.toLowerCase())), [chats, query])
+  const plainFiltered = useMemo(
+    () => plainChats.filter((chat) => !query || chat.title.toLowerCase().includes(query.toLowerCase())),
+    [plainChats, query],
+  )
   const groups = useMemo(() => groupChats(filtered), [filtered])
 
   const cycleTheme = () => {
@@ -205,15 +227,54 @@ export function Sidebar({
         </div>
 
         <div className="side-scroll">
+          <section className="side-section" aria-labelledby="plain-chats-label">
+            <div className="side-heading">
+              <h2 className="side-label" id="plain-chats-label">
+                Chats
+              </h2>
+              <span className="side-count">{plainChats.length}</span>
+            </div>
+            {plainFiltered.length > 0 ? (
+              <div className="chat-rows">
+                {plainFiltered.map((chat) => (
+                  <button
+                    key={chat.id}
+                    type="button"
+                    className={cn("chat-row", chat.id === chatId && "active")}
+                    onClick={() => {
+                      void openPlainChat(chat.id)
+                      onClose()
+                    }}
+                  >
+                    <span className="chat-row__title">{truncate(chat.title, 42)}</span>
+                    <span className="chat-row__time">{relativeTime(chat.updated)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="side-empty">{query ? "Nada encontrado." : "Nenhum chat ainda."}</p>
+            )}
+            <button
+              type="button"
+              className="agent-new"
+              onClick={() => {
+                void newPlainChat()
+                onClose()
+              }}
+            >
+              <MessageSquarePlus /> Novo chat
+            </button>
+          </section>
+
           <section className="side-section" aria-labelledby="agents-label">
             <div className="side-heading">
               <h2 className="side-label" id="agents-label">
                 Agentes
               </h2>
-              <span className="side-count">{agents.length}</span>
+              <span className="side-count">{visibleAgents.length}</span>
             </div>
             <div className="agents">
-              {agents.map((agent) => (
+              {visibleAgents.map((agent) => (
                 <div key={agent.id} className={cn("agent-card", agent.id === agentId && "active")}>
                   <button
                     type="button"
@@ -251,6 +312,7 @@ export function Sidebar({
             </div>
           </section>
 
+          {activeAgent?.kind === "chat" ? null : (
           <section className="side-section" aria-labelledby="chats-label">
             <div className="side-heading">
               <h2 className="side-label" id="chats-label">
@@ -286,6 +348,7 @@ export function Sidebar({
               ))
             )}
           </section>
+          )}
         </div>
 
         <button className="side-usage" type="button" onClick={onOpenCosts} title="Abrir painel de custos">
@@ -460,7 +523,7 @@ export function Topbar({
             </span>
             <span className="topbar__sub">
               {modelName}
-              {activeAgent.autoApprove ? " · sem perguntar" : " · pergunta antes"}
+              {activeAgent.kind === "chat" ? " · conversa direta" : activeAgent.autoApprove ? " · sem perguntar" : " · pergunta antes"}
             </span>
           </div>
         </div>
