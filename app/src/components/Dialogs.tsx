@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
+  AgentGlyph,
+  AlertTriangle,
   ArrowRight,
   Bot,
   Check,
+  Coins,
+  Copy,
+  ExternalLink,
+  Github,
   Globe2,
   LogOut,
   MessageSquarePlus,
   MoonStar,
   Palette as PaletteIcon,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   Sparkles,
@@ -18,10 +25,10 @@ import {
   UserRound,
   Volume2,
   Wifi,
-} from "lucide-react"
+} from "./Glyphs"
 import { useCasual } from "../store"
-import { cn, fuzzy, relativeTime } from "../lib"
-import type { Agent, ModelRef, Theme } from "../types"
+import { cn, formatMoney, formatTokens, fuzzy, relativeTime, tokenCost } from "../lib"
+import type { Agent, ModelInfo, ModelRef, Theme, TokenUsage } from "../types"
 
 /* ---------- primitives ---------- */
 
@@ -117,6 +124,8 @@ export function CommandPalette({
   onNewChat,
   onOpenContext,
   onOpenSettings,
+  onOpenCosts,
+  onOpenGithub,
   onEditAgent,
 }: {
   open: boolean
@@ -124,6 +133,8 @@ export function CommandPalette({
   onNewChat: () => void
   onOpenContext: () => void
   onOpenSettings: () => void
+  onOpenCosts: () => void
+  onOpenGithub: () => void
   onEditAgent: (id: string | null) => void
 }) {
   const { agents, chats, selectAgent, openChat, setTheme, theme, activeAgent } = useCasual()
@@ -142,6 +153,8 @@ export function CommandPalette({
   const actions: PaletteItem[] = [
     { kind: "action", id: "new", label: "Novo chat", hint: "Ctrl K", icon: <MessageSquarePlus />, run: onNewChat },
     { kind: "action", id: "context", label: "Contexto global", hint: "todos os agentes", icon: <Globe2 />, run: onOpenContext },
+    { kind: "action", id: "costs", label: "Custos por modelo", icon: <Coins />, run: onOpenCosts },
+    { kind: "action", id: "github", label: "GitHub", hint: "login e repo", icon: <Github />, run: onOpenGithub },
     { kind: "action", id: "settings", label: "Ajustes", icon: <Settings />, run: onOpenSettings },
     { kind: "action", id: "agent-new", label: "Criar agente", icon: <Plus />, run: () => onEditAgent(null) },
     {
@@ -252,7 +265,7 @@ export function CommandPalette({
                     >
                       {item.kind === "agent" ? (
                         <span className="avatar" style={{ ["--agent-color" as string]: item.agent.color }} aria-hidden="true">
-                          {item.agent.emoji}
+                          <AgentGlyph id={item.agent.id} emoji={item.agent.emoji} />
                         </span>
                       ) : item.kind === "chat" ? (
                         <MessageSquarePlus />
@@ -280,6 +293,8 @@ export function CommandPalette({
 
 /* ---------- agent editor ---------- */
 
+const SYMBOLS = ["🌙", "⚡", "🎬", "🔎", "✍️", "✨", "🎓", "🛠️", "🎨", "🧭"]
+
 const PRESETS: Array<{ label: string; name: string; emoji: string; color: string; persona: string }> = [
   {
     label: "Luna",
@@ -295,7 +310,7 @@ const PRESETS: Array<{ label: string; name: string; emoji: string; color: string
     emoji: "⚡",
     color: "#2C6B4F",
     persona:
-      "Você é o Grok: espirituoso, irreverente e curioso.\nResponda com opinião, humor e zero bajulação. Pode desafiar o usuário quando ele estiver errado, sem crueldade.\nExplique tecnologia em linguagem simples, com analogias quando ajudar.\nVocê executa ações de verdade quando fizer sentido; não narre o óbvio.",
+      "Você é o Grok: espirituoso, irreverente e curioso.\nResponda com opinião, humor e zero bajulação. Pode desafiar o Gustavo quando ele estiver errado, sem crueldade.\nExplique tecnologia em linguagem simples, com analogias quando ajudar.\nVocê executa ações de verdade quando fizer sentido; não narre o óbvio.",
   },
   {
     label: "Estúdio",
@@ -303,7 +318,7 @@ const PRESETS: Array<{ label: string; name: string; emoji: string; color: string
     emoji: "🎬",
     color: "#3B5B8C",
     persona:
-      "Você é o Estúdio, assistente de criação de conteúdo.\nFoco: vídeo (ffmpeg, three.js, Remotion), clipes, publicação e modding.\nAntes de gastar créditos de serviços pagos, avise o custo e peça confirmação.\nVerifique se as ferramentas existem antes de usar.\nEntregue passos numerados e comandos prontos para copiar.",
+      "Você é o Estúdio, assistente de criação de conteúdo do Gustavo.\nFoco: vídeo (ffmpeg, three.js, Remotion), clipes/publicação no Real Oficial, Minecraft/Fabric e modding.\nAntes de gastar créditos do Real Oficial, avise o custo e peça confirmação.\nVerifique se as ferramentas existem antes de usar.\nEntregue passos numerados e comandos prontos para copiar.",
   },
   {
     label: "Pesquisador",
@@ -431,33 +446,47 @@ export function AgentDialog({ open, agentId, onClose }: { open: boolean; agentId
     >
       {!agent ? (
         <div className="field">
-          <span className="field__label">Começar de um preset</span>
+          <span className="field__label">Modelos prontos</span>
           <div className="preset-row">
             {PRESETS.map((preset) => (
               <button key={preset.label} type="button" className="preset" onClick={() => applyPreset(preset)}>
-                {preset.emoji} {preset.label}
+                <AgentGlyph id={preset.name.toLowerCase()} emoji={preset.emoji} />
+                {preset.label}
               </button>
             ))}
           </div>
         </div>
       ) : null}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 84px", gap: 12 }}>
-        <label className="field">
-          <span className="field__label">Nome</span>
-          <input
-            className="input"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Ex.: Luna, Grok, Estúdio…"
-            maxLength={40}
-            autoFocus
-          />
-        </label>
-        <label className="field">
-          <span className="field__label">Emoji</span>
-          <input className="input" value={emoji} onChange={(event) => setEmoji(event.target.value)} maxLength={8} />
-        </label>
+      <label className="field">
+        <span className="field__label">Nome</span>
+        <input
+          className="input"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Ex.: Luna, Grok, Estúdio…"
+          maxLength={40}
+          autoFocus
+        />
+      </label>
+
+      <div className="field">
+        <span className="field__label">Símbolo</span>
+        <div className="symbol-row" role="radiogroup" aria-label="Símbolo do agente">
+          {SYMBOLS.map((symbol) => (
+            <button
+              key={symbol}
+              type="button"
+              role="radio"
+              aria-checked={emoji === symbol}
+              className={cn("symbol-pick", emoji === symbol && "active")}
+              onClick={() => setEmoji(symbol)}
+              title={symbol}
+            >
+              <AgentGlyph id="" emoji={symbol} />
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="field">
@@ -590,8 +619,8 @@ export function ContextSheet({ open, onClose }: { open: boolean; onClose: () => 
       }
     >
       <p className="sheet__note">
-        Tudo aqui entra no contexto de <strong>todos os agentes</strong>, em todas as conversas. É o lugar para quem você
-        é, como gosta de ser tratado e o que evitar.
+        Entra no contexto de <strong>todos os agentes</strong>. Use pra dizer quem você é, como gosta de ser tratado e o
+        que evitar.
       </p>
       <label className="field" style={{ flex: 1 }}>
         <span className="field__label">Memória compartilhada</span>
@@ -683,7 +712,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
         <Volume2 style={{ width: 17, height: 17, color: "var(--faint)" }} />
         <div className="settings-row__meta">
           <div className="settings-row__title">Som ao terminar</div>
-          <div className="settings-row__desc">Um chime curto quando a execução acaba.</div>
+          <div className="settings-row__desc">Um som curto quando a tarefa termina.</div>
         </div>
         <button
           type="button"
@@ -723,7 +752,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
         <PaletteIcon style={{ width: 17, height: 17, color: "var(--faint)" }} />
         <div className="settings-row__meta">
           <div className="settings-row__title">Atalhos</div>
-          <div className="settings-row__desc">Ctrl K busca · Ctrl B menu · Esc fecha · Enter envia</div>
+          <div className="settings-row__desc">Ctrl K pra tudo · Ctrl B pra barra · Esc fecha · Enter envia</div>
         </div>
       </div>
 
@@ -739,6 +768,457 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
         Fora deste PC, a entrada usa a senha em <code>data/password.txt</code>. O servidor está em{" "}
         <code>localhost:8787</code>; a UI fala com o OpenCode por um proxy local.
       </p>
+    </Sheet>
+  )
+}
+
+/* ---------- costs ---------- */
+
+function estimateResponse(model: ModelInfo): number {
+  if (!model.cost) return 0
+  return (1_000 * model.cost.input + 500 * model.cost.output) / 1_000_000
+}
+
+export function CostSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { models, messages, activeAgent, activeChat, spend } = useCasual()
+  const [advice, setAdvice] = useState<string | null>(null)
+  const [adviceModel, setAdviceModel] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  const current = activeChat?.model || activeAgent?.model || null
+  const rows = useMemo(() => {
+    const map = new Map<string, { model?: ModelInfo; tokens: TokenUsage; cost: number }>()
+    for (const message of messages) {
+      if (message.role !== "assistant" || !message.tokens) continue
+      const ref = message.model || current
+      const model = models.find(
+        (item) => item.providerID === ref?.providerID && item.modelID === (ref?.modelID || (ref as { id?: string })?.id),
+      )
+      const key = model ? `${model.providerID}::${model.modelID}` : "desconhecido"
+      const entry =
+        map.get(key) || {
+          model,
+          tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+          cost: 0,
+        }
+      entry.tokens.input += message.tokens.input || 0
+      entry.tokens.output += message.tokens.output || 0
+      entry.tokens.reasoning += message.tokens.reasoning || 0
+      entry.tokens.cache.read += message.tokens.cache?.read || 0
+      entry.tokens.cache.write += message.tokens.cache?.write || 0
+      entry.cost += tokenCost(message.tokens, model?.cost)
+      map.set(key, entry)
+    }
+    return [...map.values()].sort((a, b) => b.cost - a.cost)
+  }, [messages, models, current])
+
+  const total = rows.reduce(
+    (acc, row) => {
+      acc.input += row.tokens.input
+      acc.output += row.tokens.output
+      acc.cost += row.cost
+      return acc
+    },
+    { input: 0, output: 0, cost: 0 },
+  )
+
+  const cheapest = useMemo(
+    () =>
+      [...models]
+        .filter((model) => model.cost)
+        .sort((a, b) => estimateResponse(a) - estimateResponse(b)),
+    [models],
+  )
+  const summaryModels = cheapest.slice(0, 16)
+  const paidModels = cheapest.filter(
+    (model) => (model.cost?.input || 0) > 0 || (model.cost?.output || 0) > 0,
+  )
+  const tableModels = paidModels.length > 0 ? paidModels : cheapest
+
+  async function askAi() {
+    setBusy(true)
+    setError("")
+    setAdvice(null)
+    const summary = [
+      `Sessão: ${formatTokens(total.input)} tokens de entrada, ${formatTokens(total.output)} de saída; custo de tabela ${formatMoney(total.cost)}.`,
+      `Modelo atual: ${current ? `${current.providerID}/${current.modelID}` : "não definido"}.`,
+      `Go: hoje ${formatMoney(spend?.output?.dollars?.today || 0)}, mês ${formatMoney(spend?.output?.dollars?.month || 0)}.`,
+      "Modelos (entrada/saída por 1M, estimativa de 1k entrada + 500 saída):",
+      ...summaryModels.map(
+        (model) =>
+          `- ${model.name}: $${model.cost?.input ?? 0}/$${model.cost?.output ?? 0} por 1M; ~${formatMoney(
+            estimateResponse(model),
+          )} por resposta.`,
+      ),
+    ].join("\n")
+
+    try {
+      const response = await fetch("/api/cost/advice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ summary }),
+      })
+      const data = await response.json()
+      if (!data.ok) throw new Error(data.error || "A IA não conseguiu analisar")
+      setAdvice(data.advice)
+      setAdviceModel(data.model?.name || data.model?.modelID || null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Custos"
+      footer={
+        <>
+          <span className="sheet__note">Tabela por 1M · Go pode ser $0</span>
+          <span className="spacer" />
+          <button type="button" className="btn btn--ghost" onClick={onClose}>
+            Fechar
+          </button>
+        </>
+      }
+    >
+      <div className="cost-summary">
+        <div>
+          <span>Nesta conversa</span>
+          <strong>{formatTokens(total.input + total.output)} tokens</strong>
+          <small>{formatTokens(total.input)} in · {formatTokens(total.output)} out</small>
+        </div>
+        <div>
+          <span>Preço de tabela</span>
+          <strong>{formatMoney(total.cost)}</strong>
+          <small>pelos tokens reais</small>
+        </div>
+        <div>
+          <span>Go hoje</span>
+          <strong>{formatMoney(spend?.output?.dollars?.today || 0)}</strong>
+          <small>mês {formatMoney(spend?.output?.dollars?.month || 0)}</small>
+        </div>
+      </div>
+
+      {rows.length > 0 ? (
+        <div className="field">
+          <span className="field__label">Nesta conversa</span>
+          <div className="cost-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Modelo</th>
+                  <th>Entrada</th>
+                  <th>Saída</th>
+                  <th>Custo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.model?.modelID || "desconhecido"}>
+                    <td>{row.model?.name || "desconhecido"}</td>
+                    <td>{formatTokens(row.tokens.input)}</td>
+                    <td>{formatTokens(row.tokens.output)}</td>
+                    <td>{formatMoney(row.cost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <p className="sheet__note">Nada gasto nesta conversa ainda.</p>
+      )}
+
+      <div className="field">
+        <div className="cost-compare">
+          <span className="field__label">Quanto custa cada modelo</span>
+          <button type="button" className="btn btn--ghost cost-ai-btn" onClick={() => void askAi()} disabled={busy}>
+            {busy ? <span className="spinner" /> : <Sparkles />}
+            {busy ? "Analisando" : "Analisar"}
+          </button>
+        </div>
+        <div className="cost-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Modelo</th>
+                <th>ctx</th>
+                <th>$ in</th>
+                <th>$ out</th>
+                <th>resposta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tableModels.map((model) => (
+                <tr
+                  key={`${model.providerID}:${model.modelID}`}
+                  className={
+                    current?.providerID === model.providerID && current?.modelID === model.modelID ? "is-selected" : ""
+                  }
+                >
+                  <td>{model.name}</td>
+                  <td>{model.context ? formatTokens(model.context) : "—"}</td>
+                  <td>${(model.cost?.input ?? 0).toFixed(2)}</td>
+                  <td>${(model.cost?.output ?? 0).toFixed(2)}</td>
+                  <td>{formatMoney(estimateResponse(model))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <span className="field__hint">Conta: 1k de entrada + 500 de saída por resposta.</span>
+      </div>
+
+      <p className="sheet__note">A análise roda no modelo mais barato. A conta é matemática, não palpite.</p>
+      {error ? <p className="form-error">{error}</p> : null}
+      {advice ? (
+        <div className="advice">
+          <div className="advice__head">
+            <strong>Sugestão</strong>
+            {adviceModel ? <span>via {adviceModel}</span> : null}
+          </div>
+          <div className="advice__body">{advice}</div>
+        </div>
+      ) : null}
+    </Sheet>
+  )
+}
+
+/* ---------- github ---------- */
+
+type GithubStatus = {
+  installed: boolean
+  connected: boolean
+  login?: string
+  name?: string
+  avatar?: string
+}
+
+type GithubLogin = {
+  status: "idle" | "pending" | "connected" | "failed"
+  code?: string | null
+  url?: string
+  error?: string | null
+  user?: { login: string; name?: string; avatar?: string } | null
+}
+
+export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { agents } = useCasual()
+  const [status, setStatus] = useState<GithubStatus | null>(null)
+  const [login, setLogin] = useState<GithubLogin | null>(null)
+  const [agentId, setAgentId] = useState(agents[0]?.id || "")
+  const [name, setName] = useState("")
+  const [description, setDescription] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [repo, setRepo] = useState<{ url: string; fullName: string } | null>(null)
+  const [error, setError] = useState("")
+
+  const agent = agents.find((item) => item.id === agentId) || agents[0]
+
+  async function refreshStatus() {
+    try {
+      const data = await fetch("/api/github/status").then((response) => response.json())
+      setStatus(data)
+    } catch {
+      setStatus({ installed: false, connected: false })
+    }
+  }
+
+  async function refreshLogin() {
+    try {
+      const data = await fetch("/api/github/login/status").then((response) => response.json())
+      setLogin(data)
+      if (data.status === "connected") void refreshStatus()
+    } catch {
+      // ignore
+    }
+  }
+
+  useEffect(() => {
+    if (!open) return
+    void refreshStatus()
+    void refreshLogin()
+    if (!name && agent) {
+      setName(`casual-${agent.id}`)
+      setDescription(`Casual — ${agent.name}`)
+    }
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!open || login?.status !== "pending") return
+    const timer = setInterval(() => void refreshLogin(), 2500)
+    return () => clearInterval(timer)
+  }, [open, login?.status])
+
+  async function startLogin() {
+    setError("")
+    try {
+      const data = await fetch("/api/github/login", { method: "POST" }).then((response) => response.json())
+      setLogin(data)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }
+
+  async function createRepo() {
+    if (!agent) return
+    setBusy(true)
+    setError("")
+    setRepo(null)
+    try {
+      const response = await fetch("/api/github/repo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agent: agent.id, name, description }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Falha ao criar o repositório")
+      setRepo(data.repo)
+      void refreshStatus()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function disconnect() {
+    await fetch("/api/github/logout", { method: "POST" }).catch(() => {})
+    setStatus({ installed: true, connected: false })
+    setLogin({ status: "idle" })
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="GitHub"
+      footer={
+        <>
+          <span className="sheet__note">OAuth via GitHub CLI · token no cofre do sistema</span>
+          <span className="spacer" />
+          <button type="button" className="btn btn--ghost" onClick={onClose}>
+            Fechar
+          </button>
+        </>
+      }
+    >
+      {!status ? (
+        <p className="sheet__note">Verificando GitHub…</p>
+      ) : !status.installed ? (
+        <div className="github-card">
+          <AlertTriangle />
+          <div>
+            <strong>GitHub CLI não encontrado</strong>
+            <p>
+              Instale o <code>gh</code> em <a href="https://cli.github.com">cli.github.com</a> e reabra esta aba.
+            </p>
+          </div>
+        </div>
+      ) : !status.connected ? (
+        <>
+          <div className="github-card">
+            <Github />
+            <div>
+              <strong>Conectar GitHub</strong>
+              <p>Abre o navegador, cola o código e pronto.</p>
+            </div>
+          </div>
+          {login?.status === "pending" ? (
+            <div className="github-login">
+              <div>
+                <span className="field__label">Código de uso único</span>
+                <button
+                  type="button"
+                  className="github-code"
+                  onClick={() => login.code && navigator.clipboard?.writeText(login.code)}
+                  title="Copiar código"
+                >
+                  {login.code || "…"}
+                  <Copy />
+                </button>
+              </div>
+              <p className="sheet__note">
+                Abra <a href={login.url || "https://github.com/login/device"} target="_blank" rel="noreferrer">github.com/login/device</a>{" "}
+                e cole o código. Esta tela atualiza sozinha.
+              </p>
+              <span className="github-wait"><span className="spinner" /> aguardando autorização</span>
+            </div>
+          ) : login?.status === "failed" ? (
+            <p className="form-error">{login.error || "O login não foi concluído."}</p>
+          ) : null}
+          <div className="cost-actions">
+            <button type="button" className="btn btn--primary" onClick={() => void startLogin()} disabled={login?.status === "pending"}>
+              <Github /> Entrar com GitHub
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="github-user">
+            {status.avatar ? <img src={status.avatar} alt="" /> : <Github />}
+            <div>
+              <strong>@{status.login}</strong>
+              <span>Conectado via GitHub CLI</span>
+            </div>
+            <button type="button" className="btn btn--ghost btn--danger" onClick={() => void disconnect()}>
+              Desconectar
+            </button>
+          </div>
+
+          <div className="field">
+            <span className="field__label">Publicar a pasta de um agente</span>
+            <span className="field__hint">O repositório será <strong>público</strong>. Confira os arquivos antes.</span>
+          </div>
+          <label className="field">
+            <span className="field__label">Agente</span>
+            <select
+              className="select"
+              value={agent?.id || ""}
+              onChange={(event) => {
+                const next = agents.find((item) => item.id === event.target.value)
+                setAgentId(event.target.value)
+                if (next) {
+                  setName(`casual-${next.id}`)
+                  setDescription(`Casual — ${next.name}`)
+                }
+              }}
+            >
+              {agents.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field__label">Nome do repositório</span>
+            <input className="input" value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field__label">Descrição</span>
+            <input className="input" value={description} onChange={(event) => setDescription(event.target.value)} />
+          </label>
+          <div className="cost-actions">
+            <button type="button" className="btn btn--primary" onClick={() => void createRepo()} disabled={busy || !name.trim()}>
+              {busy ? <span className="spinner" /> : <ExternalLink />}
+              {busy ? "Criando e enviando…" : "Criar repositório público"}
+            </button>
+            <span className="sheet__note">Cria o repo e sobe a pasta do agente.</span>
+          </div>
+          {error ? <p className="form-error">{error}</p> : null}
+          {repo ? (
+            <div className="github-result">
+              <strong>Repositório criado</strong>
+              <a href={repo.url} target="_blank" rel="noreferrer">{repo.url}</a>
+            </div>
+          ) : null}
+        </>
+      )}
     </Sheet>
   )
 }

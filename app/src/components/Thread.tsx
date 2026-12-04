@@ -1,19 +1,28 @@
-import { useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import {
+  AgentGlyph,
   ArrowDown,
+  ArrowUpRight,
+  CalendarDays,
   Check,
   CheckCircle2,
   ChevronRight,
-  Copy,
+  Command,
+  Compass,
+  Globe2,
+  GraduationCap,
   ListTree,
+  MessageSquare,
+  PenLine,
   ShieldAlert,
   Sparkles,
+  Wrench,
   X,
   XCircle,
-} from "lucide-react"
+} from "./Glyphs"
 import { useCasual } from "../store"
 import { toolInputText, toolOutput } from "../api"
-import { agentTagline, clock, formatDuration, truncate } from "../lib"
+import { agentTagline, clock, dayBucket, formatDuration, formatMoney, formatTokens, relativeTime, truncate } from "../lib"
 import type { Agent, Chat, LiveState, Message, Permission, ToolCall } from "../types"
 import { CopyButton, Markdown } from "./Markdown"
 
@@ -185,62 +194,133 @@ function PermissionCard({ permission }: { permission: Permission }) {
   )
 }
 
-function Suggestions({ agent, onPick }: { agent: Agent; onPick: (text: string) => void }) {
+function Suggestions({
+  agent,
+  onPick,
+  onOpenContext,
+}: {
+  agent: Agent
+  onPick: (text: string) => void
+  onOpenContext: () => void
+}) {
   const { agents, selectAgent, openChat, chats } = useCasual()
+  const recent = chats.filter((chat) => chat.title.trim().toLowerCase() !== "nova conversa")
+  const now = new Date()
+  const greeting = now.getHours() < 12 ? "Bom dia" : now.getHours() < 18 ? "Boa tarde" : "Boa noite"
+  const dateLabel = now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })
   const ideas = [
-    { title: "Planejar o dia", detail: "Me ajuda a organizar as prioridades de hoje." },
-    { title: "Mensagem difícil", detail: "Escreve uma mensagem delicada que eu preciso enviar." },
-    { title: "Explicar simples", detail: "Explica um assunto técnico como se eu tivesse 12 anos." },
-    { title: "Mão na massa", detail: "Resolve uma tarefa de verdade usando as ferramentas." },
+    {
+      icon: Compass,
+      title: "Pôr o dia em ordem",
+      detail: "O que eu tenho pra hoje, do mais urgente pro resto.",
+    },
+    {
+      icon: PenLine,
+      title: "Desenferrujar um texto",
+      detail: "Reescreve essa mensagem pra soar humana, não corporativa.",
+    },
+    {
+      icon: GraduationCap,
+      title: "Explicar sem jargão",
+      detail: "Me explica isso como se eu tivesse 12 anos e pressa.",
+    },
+    {
+      icon: Wrench,
+      title: "Mexer nos arquivos",
+      detail: "Abre a pasta, resolve e me mostra o que mudou.",
+    },
   ]
+
   return (
     <div className="welcome" style={{ ["--agent-color" as string]: agent.color }}>
-      <div className="welcome__stamp" aria-hidden="true">
-        {agent.emoji}
+      <div className="welcome__eyebrow">
+        <span>{greeting}</span>
+        <span className="welcome__dot" aria-hidden="true" />
+        <span className="welcome__date">
+          <CalendarDays /> {dateLabel}
+        </span>
+        <button type="button" className="welcome__ctx" onClick={onOpenContext}>
+          <Globe2 /> Contexto global
+        </button>
       </div>
-      <h1 className="welcome__title">
-        Oi, eu sou <em>{agent.name}</em>.
-      </h1>
-      <p className="welcome__lead">{agentTagline(agent.id, agent.name)}</p>
+
+      <div className="welcome__head">
+        <div className="welcome__stamp" aria-hidden="true">
+          <AgentGlyph id={agent.id} emoji={agent.emoji} />
+        </div>
+        <div className="welcome__intro">
+          <h1 className="welcome__title">
+            Oi, sou <em>{agent.name}</em>.
+          </h1>
+          <p className="welcome__lead">{agentTagline(agent.id, agent.name)}</p>
+        </div>
+      </div>
+
+      <div className="welcome__label">Por onde começar</div>
       <div className="suggestions">
-        {ideas.map((idea) => (
-          <button key={idea.title} type="button" className="suggestion" onClick={() => onPick(idea.detail)}>
-            <strong>{idea.title}</strong>
-            <span>{idea.detail}</span>
-          </button>
-        ))}
-      </div>
-      {agents.length > 1 ? (
-        <div className="welcome__agents" aria-label="Trocar de agente">
-          {agents
-            .filter((item) => item.id !== agent.id)
-            .slice(0, 4)
-            .map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="agent-chip"
-                onClick={() => void selectAgent(item.id, { openLatest: true })}
-              >
-                <span className="avatar" style={{ ["--agent-color" as string]: item.color }}>
-                  {item.emoji}
-                </span>
-                {item.name}
-              </button>
-            ))}
-          {chats.length > 0 ? (
-            <button
-              type="button"
-              className="agent-chip"
-              onClick={() => void openChat(chats[0].id)}
-              title="Reabrir a conversa mais recente"
-            >
-              <Sparkles style={{ width: 13, height: 13 }} />
-              Continuar de onde parei
+        {ideas.map((idea) => {
+          const Icon = idea.icon
+          return (
+            <button key={idea.title} type="button" className="suggestion" onClick={() => onPick(idea.detail)}>
+              <span className="suggestion__icon" aria-hidden="true">
+                <Icon />
+              </span>
+              <span className="suggestion__text">
+                <strong>{idea.title}</strong>
+                <span>{idea.detail}</span>
+              </span>
+              <ArrowUpRight className="suggestion__arrow" aria-hidden="true" />
             </button>
+          )
+        })}
+      </div>
+
+      {recent.length > 0 || agents.length > 1 ? (
+        <div className="welcome__lower">
+          {recent.length > 0 ? (
+            <section className="welcome__recent" aria-label="Conversas recentes">
+              <div className="welcome__label">
+                Retomar <span>{recent.length}</span>
+              </div>
+              {recent.slice(0, 3).map((chat) => (
+                <button key={chat.id} type="button" className="recent-row" onClick={() => void openChat(chat.id)}>
+                  <MessageSquare />
+                  <span className="recent-row__title">{truncate(chat.title, 38)}</span>
+                  <time>{relativeTime(chat.updated)}</time>
+                  <ArrowUpRight />
+                </button>
+              ))}
+            </section>
+          ) : null}
+
+          {agents.length > 1 ? (
+            <section className="welcome__switch" aria-label="Trocar de agente">
+              <div className="welcome__label">Chamar outro agente</div>
+              {agents
+                .filter((item) => item.id !== agent.id)
+                .slice(0, 3)
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="recent-row"
+                    onClick={() => void selectAgent(item.id, { openLatest: true })}
+                  >
+                    <span className="avatar" style={{ ["--agent-color" as string]: item.color }} aria-hidden="true">
+                      <AgentGlyph id={item.id} emoji={item.emoji} />
+                    </span>
+                    <span className="recent-row__title">{item.name}</span>
+                    <span className="recent-row__hint">chamar</span>
+                  </button>
+                ))}
+            </section>
           ) : null}
         </div>
       ) : null}
+
+      <p className="welcome__hint">
+        <Command /> <kbd>Ctrl K</kbd> pra tudo · <kbd>Ctrl B</kbd> pra barra · Enter envia
+      </p>
     </div>
   )
 }
@@ -248,12 +328,19 @@ function Suggestions({ agent, onPick }: { agent: Agent; onPick: (text: string) =
 function UserTurn({ message }: { message: Message }) {
   return (
     <div className="turn turn--user">
-      <div className="user-bubble" data-queued={message.queued || undefined} data-failed={message.failed || undefined}>
-        {message.text}
-        <div className="user-bubble__meta">
-          {message.queued ? <span>na fila</span> : null}
-          {message.failed ? <span style={{ color: "var(--danger)" }}>não enviada</span> : null}
+      <div className="user-turn">
+        <div className="user-turn__meta">
+          <span>Você</span>
           <span>{clock(message.time)}</span>
+        </div>
+        <div className="user-bubble" data-queued={message.queued || undefined} data-failed={message.failed || undefined}>
+          {message.text}
+          {message.queued || message.failed ? (
+            <div className="user-bubble__meta">
+              {message.queued ? <span>na fila</span> : null}
+              {message.failed ? <span style={{ color: "var(--danger)" }}>não enviada</span> : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -269,17 +356,36 @@ function AssistantTurn({
   message: Message
   live: boolean
 }) {
+  const { models } = useCasual()
+  const ref = message.model || agent.model
+  const info = models.find((model) => model.providerID === ref?.providerID && model.modelID === ref?.modelID)
+  const modelName = info?.name || ref?.modelID || ""
+  const tokens = message.tokens
+
   return (
     <div className="turn turn--assistant">
       <div className="gutter">
         <span className="stamp" style={{ ["--agent-color" as string]: agent.color }} aria-hidden="true">
-          {agent.emoji}
+          <AgentGlyph id={agent.id} emoji={agent.emoji} />
         </span>
       </div>
       <div className="assistant">
         <div className="assistant__meta">
           <span className="assistant__name">{agent.name}</span>
-          <span className="assistant__time">{live ? "ao vivo" : ""}</span>
+          {modelName ? <span className="assistant__model">{modelName}</span> : null}
+          <span className="assistant__time">{clock(message.time)}</span>
+          {live ? (
+            <span className="assistant__live">
+              <i aria-hidden="true" /> ao vivo
+            </span>
+          ) : null}
+          <span className="assistant__spacer" />
+          {tokens ? (
+            <span className="assistant__tokens">
+              {formatTokens(tokens.input)} in · {formatTokens(tokens.output)} out
+            </span>
+          ) : null}
+          {message.cost ? <span className="assistant__cost">{formatMoney(message.cost)}</span> : null}
         </div>
         <Reasoning text={message.reasoning || ""} live={live} startedAt={message.time} />
         <Ledger tools={message.tools || []} live={live} />
@@ -310,6 +416,7 @@ export function Thread({
   loading,
   permissions,
   onSuggestion,
+  onOpenContext,
 }: {
   agent: Agent | null
   chat: Chat | null
@@ -319,6 +426,7 @@ export function Thread({
   loading: boolean
   permissions: Permission[]
   onSuggestion: (text: string) => void
+  onOpenContext: () => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const bottomRef = useRef(true)
@@ -354,16 +462,22 @@ export function Thread({
   }
 
   useEffect(() => {
-    if (bottomRef.current) {
-      const element = scrollRef.current
-      if (element) element.scrollTop = element.scrollHeight
+    const element = scrollRef.current
+    if (!element) return
+    if (messages.length === 0 && !live) {
+      element.scrollTop = 0
+      bottomRef.current = true
+      setJump(false)
+      return
     }
+    if (bottomRef.current) element.scrollTop = element.scrollHeight
   }, [messages.length, live?.text, live?.tools, relevant.length])
 
   useEffect(() => {
     bottomRef.current = true
+    setJump(false)
     const element = scrollRef.current
-    if (element) element.scrollTop = element.scrollHeight
+    if (element) element.scrollTop = 0
   }, [chat?.id])
 
   if (!agent) {
@@ -391,16 +505,28 @@ export function Thread({
             <div className="skeleton" style={{ height: 90, width: "100%" }} />
           </div>
         ) : messages.length === 0 && !liveMessage ? (
-          <Suggestions agent={agent} onPick={onSuggestion} />
+          <Suggestions agent={agent} onPick={onSuggestion} onOpenContext={onOpenContext} />
         ) : (
           <>
-            {messages.map((message) =>
-              message.role === "user" ? (
-                <UserTurn key={message.id} message={message} />
-              ) : (
-                <AssistantTurn key={message.id} agent={agent} message={message} live={false} />
-              ),
-            )}
+            {messages.map((message, index) => {
+              const day = dayBucket(message.time || Date.now())
+              const previous = messages[index - 1]
+              const showDay = !previous || dayBucket(previous.time || Date.now()) !== day
+              return (
+                <Fragment key={message.id}>
+                  {showDay ? (
+                    <div className="day-sep">
+                      <span>{day}</span>
+                    </div>
+                  ) : null}
+                  {message.role === "user" ? (
+                    <UserTurn message={message} />
+                  ) : (
+                    <AssistantTurn agent={agent} message={message} live={false} />
+                  )}
+                </Fragment>
+              )
+            })}
             {liveMessage ? <AssistantTurn agent={agent} message={liveMessage} live={running} /> : null}
             {relevant.map((permission) => (
               <PermissionCard key={permission.id} permission={permission} />
@@ -413,7 +539,7 @@ export function Thread({
         <button
           type="button"
           className="btn btn--ghost"
-          style={{ position: "sticky", bottom: 12, left: "50%", marginLeft: "auto", width: "fit-content" }}
+          style={{ position: "sticky", bottom: 12, margin: "0 auto", width: "fit-content", zIndex: 5 }}
           onClick={() => scrollToBottom()}
         >
           <ArrowDown style={{ width: 14, height: 14 }} />

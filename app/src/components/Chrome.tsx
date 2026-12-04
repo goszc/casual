@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
+  AgentGlyph,
+  Check,
+  Coins,
   Download,
+  Github,
   MessageSquarePlus,
   MoonStar,
   MoreHorizontal,
+  PanelRight,
   Pencil,
   Plus,
   Search,
@@ -14,11 +19,12 @@ import {
   X,
   Globe2,
   LogOut,
+  Mark,
   Menu,
   WifiOff,
-} from "lucide-react"
+} from "./Glyphs"
 import { useCasual } from "../store"
-import { cn, formatMoney, groupChats, relativeTime, truncate } from "../lib"
+import { cn, formatMoney, formatTokens, groupChats, relativeTime, tokenCost, truncate } from "../lib"
 import { ModelMenu } from "./ModelMenu"
 import type { Theme } from "../types"
 
@@ -44,6 +50,31 @@ export function Login() {
 
   return (
     <div className="login">
+      <aside className="login__aside">
+        <div className="brand">
+          <div className="brand__mark" aria-hidden="true">
+            <Mark />
+          </div>
+          <span className="brand__name">Casual</span>
+        </div>
+        <p className="login__quote">
+          Ferramentas afiadas,
+          <br />
+          conversa <em>calma</em>.
+        </p>
+        <ul className="login__points">
+          <li>
+            <Check /> Sessões, ferramentas e permissões no mesmo lugar.
+          </li>
+          <li>
+            <Check /> Quota Go e custo por modelo em tempo real.
+          </li>
+          <li>
+            <Check /> Um contexto global para todos os agentes.
+          </li>
+        </ul>
+        <span className="login__version">local-first · open source</span>
+      </aside>
       <form
         className="login__card"
         onSubmit={async (event) => {
@@ -60,7 +91,7 @@ export function Login() {
         }}
       >
         <div className="login__mark" aria-hidden="true">
-          <span />
+          <Mark />
         </div>
         <div>
           <h1 className="login__title">Casual</h1>
@@ -101,6 +132,7 @@ export function Sidebar({
   onNewChat,
   onEditAgent,
   onOpenContext,
+  onOpenCosts,
   onOpenSettings,
   onOpenPalette,
 }: {
@@ -109,11 +141,23 @@ export function Sidebar({
   onNewChat: () => void
   onEditAgent: (id: string | null) => void
   onOpenContext: () => void
+  onOpenCosts: () => void
   onOpenSettings: () => void
   onOpenPalette: () => void
 }) {
-  const { agents, chats, agentId, chatId, selectAgent, openChat, theme, setTheme, status } = useCasual()
+  const { agents, chats, models, spend, quota, agentId, chatId, selectAgent, openChat, theme, setTheme, status } =
+    useCasual()
   const [query, setQuery] = useState("")
+
+  const detail = spend?.output
+  const go = quota?.data?.go
+  const today = detail?.dollars?.today
+  const meters = [
+    { label: "5h", percent: detail?.rolling?.percent ?? go?.rolling?.percent ?? 0 },
+    { label: "sem", percent: detail?.weekly?.percent ?? go?.weekly?.percent ?? 0 },
+    { label: "mês", percent: detail?.monthly?.percent ?? go?.monthly?.percent ?? 0 },
+  ]
+  const hasGo = Boolean(detail?.ok || go)
 
   const filtered = useMemo(() => chats.filter((chat) => !query || chat.title.toLowerCase().includes(query.toLowerCase())), [chats, query])
   const groups = useMemo(() => groupChats(filtered), [filtered])
@@ -131,7 +175,7 @@ export function Sidebar({
         <div className="sidebar__head">
           <div className="brand">
             <div className="brand__mark" aria-hidden="true">
-              <span />
+              <Mark />
             </div>
             <span className="brand__name">Casual</span>
           </div>
@@ -163,9 +207,7 @@ export function Sidebar({
               <h2 className="side-label" id="agents-label">
                 Agentes
               </h2>
-              <button className="icon-btn icon-btn--sm" type="button" onClick={() => onEditAgent(null)} aria-label="Criar agente">
-                <Plus />
-              </button>
+              <span className="side-count">{agents.length}</span>
             </div>
             <div className="agents">
               {agents.map((agent) => (
@@ -177,11 +219,16 @@ export function Sidebar({
                     aria-pressed={agent.id === agentId}
                   >
                     <span className="avatar" style={{ ["--agent-color" as string]: agent.color }} aria-hidden="true">
-                      {agent.emoji}
+                      <AgentGlyph id={agent.id} emoji={agent.emoji} />
                     </span>
                     <span className="agent-card__meta">
                       <span className="agent-card__name">{agent.name}</span>
-                      <span className="agent-card__sub">{agent.model?.modelID || ""}</span>
+                      <span className="agent-card__sub">
+                        {models.find(
+                          (model) =>
+                            model.providerID === agent.model?.providerID && model.modelID === agent.model?.modelID,
+                        )?.name || agent.model?.modelID || "sem modelo"}
+                      </span>
                     </span>
                   </button>
                   <button
@@ -194,6 +241,9 @@ export function Sidebar({
                   </button>
                 </div>
               ))}
+              <button type="button" className="agent-new" onClick={() => onEditAgent(null)}>
+                <Plus /> Novo agente
+              </button>
             </div>
           </section>
 
@@ -207,7 +257,7 @@ export function Sidebar({
               </button>
             </div>
             {groups.length === 0 ? (
-              <p className="side-empty">{query ? "Nada encontrado." : "Nenhuma conversa ainda. Comece uma nova."}</p>
+              <p className="side-empty">{query ? "Nada encontrado." : "Nada por aqui. Comece uma conversa."}</p>
             ) : (
               groups.map(([label, list]) => (
                 <div key={label} className="chat-group">
@@ -233,6 +283,32 @@ export function Sidebar({
             )}
           </section>
         </div>
+
+        <button className="side-usage" type="button" onClick={onOpenCosts} title="Abrir painel de custos">
+          <span className="side-usage__head">
+            <span>Go · hoje</span>
+            <strong>{hasGo ? formatMoney(today) : "abrir"}</strong>
+          </span>
+          {hasGo ? (
+            meters.map((meter) => {
+              const percent = Math.min(100, Math.max(0, meter.percent))
+              return (
+                <span className="side-usage__meter" key={meter.label}>
+                  <span>{meter.label}</span>
+                  <span className="side-usage__track">
+                    <i
+                      style={{ width: `${percent}%` }}
+                      data-tone={percent >= 100 ? "danger" : percent >= 80 ? "warn" : undefined}
+                    />
+                  </span>
+                  <em>{Math.round(percent)}%</em>
+                </span>
+              )
+            })
+          ) : (
+            <span className="side-usage__empty">Ver custos por modelo</span>
+          )}
+        </button>
 
         <div className="side-foot">
           <button className="side-action" type="button" onClick={onOpenContext}>
@@ -294,9 +370,17 @@ function QuotaChip() {
 export function Topbar({
   onMenu,
   onOpenSettings,
+  onOpenCosts,
+  onOpenGithub,
+  railOpen,
+  onToggleRail,
 }: {
   onMenu: () => void
   onOpenSettings: () => void
+  onOpenCosts: () => void
+  onOpenGithub: () => void
+  railOpen: boolean
+  onToggleRail: () => void
 }) {
   const {
     activeAgent,
@@ -360,11 +444,18 @@ export function Topbar({
       {activeAgent ? (
         <div className="topbar__identity">
           <span className="topbar__avatar" style={{ ["--agent-color" as string]: activeAgent.color }} aria-hidden="true">
-            {activeAgent.emoji}
+            <AgentGlyph id={activeAgent.id} emoji={activeAgent.emoji} />
           </span>
           <div className="topbar__meta">
-            <span className="topbar__name">{activeAgent.name}</span>
-            <span className="topbar__title">{activeChat?.title || "nova conversa"}</span>
+            <span className="topbar__crumbs">
+              <span className="topbar__name">{activeAgent.name}</span>
+              <span className="topbar__slash" aria-hidden="true">/</span>
+              <span className="topbar__title">{activeChat?.title || "nova conversa"}</span>
+            </span>
+            <span className="topbar__sub">
+              {modelName}
+              {activeAgent.autoApprove ? " · sem perguntar" : " · pergunta antes"}
+            </span>
           </div>
         </div>
       ) : (
@@ -444,11 +535,26 @@ export function Topbar({
           </div>
         ) : null}
 
+        <button
+          className={cn("icon-btn icon-btn--sm rail-toggle", railOpen && "is-on")}
+          type="button"
+          onClick={onToggleRail}
+          aria-label={railOpen ? "Fechar painel da sessão" : "Abrir painel da sessão"}
+          aria-pressed={railOpen}
+        >
+          <PanelRight />
+        </button>
+        <button className="icon-btn icon-btn--sm desktop-only" type="button" onClick={onOpenCosts} aria-label="Custos">
+          <Coins />
+        </button>
+        <button className="icon-btn icon-btn--sm desktop-only" type="button" onClick={onOpenGithub} aria-label="GitHub">
+          <Github />
+        </button>
         <button className="icon-btn icon-btn--sm desktop-only" type="button" onClick={onOpenSettings} aria-label="Ajustes">
           <Settings />
         </button>
         <button
-          className="icon-btn icon-btn--sm"
+          className="icon-btn icon-btn--sm theme-toggle"
           type="button"
           aria-label="Trocar tema"
           onClick={() => setTheme(theme === "paper" ? "ink" : theme === "ink" ? "amethyst" : "paper")}
@@ -457,5 +563,42 @@ export function Topbar({
         </button>
       </div>
     </header>
+  )
+}
+
+export function StatusBar() {
+  const { status, running, activeAgent, activeChat, messages, models, spend } = useCasual()
+  const ref = activeChat?.model || activeAgent?.model || null
+  const model = models.find((item) => item.providerID === ref?.providerID && item.modelID === ref?.modelID)
+  const tokens = messages.reduce(
+    (sum, message) =>
+      sum + (message.tokens ? (message.tokens.input || 0) + (message.tokens.output || 0) + (message.tokens.reasoning || 0) : 0),
+    0,
+  )
+  const cost = messages.reduce((sum, message) => {
+    if (message.cost) return sum + message.cost
+    const messageRef = message.model || ref
+    const info = models.find(
+      (item) => item.providerID === messageRef?.providerID && item.modelID === messageRef?.modelID,
+    )
+    return sum + tokenCost(message.tokens, info?.cost)
+  }, 0)
+  const today = spend?.output?.ok ? spend.output.dollars?.today : undefined
+
+  return (
+    <footer className="statusbar" aria-label="Estado da sessão">
+      <span className="statusbar__state" data-status={status} data-running={running || undefined}>
+        <i aria-hidden="true" />
+        {running ? "na tarefa" : status === "connected" ? "no ar" : status === "connecting" ? "conectando" : "offline"}
+      </span>
+      <span className="statusbar__sep" aria-hidden="true" />
+      <span className="statusbar__item">{activeAgent?.name || "Casual"}</span>
+      <span className="statusbar__dim">{activeChat?.title || "nova conversa"}</span>
+      <span className="statusbar__spacer" />
+      <span className="statusbar__item">{model?.name || "modelo"}</span>
+      <span className="statusbar__item">{formatTokens(tokens)} tok</span>
+      <span className="statusbar__item">{formatMoney(cost)}</span>
+      {today !== undefined ? <span className="statusbar__item">Go {formatMoney(today)}</span> : null}
+    </footer>
   )
 }

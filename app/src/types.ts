@@ -22,6 +22,12 @@ export type ModelInfo = {
   name: string
   variants: string[]
   context?: number
+  cost?: {
+    input: number
+    output: number
+    cache?: { read?: number; write?: number }
+  } | null
+  limit?: { context: number; output: number } | null
 }
 
 export type Chat = {
@@ -62,6 +68,7 @@ export type Message = {
   time?: number
   cost?: number
   tokens?: TokenUsage
+  model?: ModelRef
   queued?: boolean
   failed?: boolean
 }

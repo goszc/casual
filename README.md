@@ -4,6 +4,8 @@
 
 > Projeto pessoal, aberto para quem quiser rodar o seu. Não é afiliado ao OpenCode, à Nous Research ou ao Hermes.
 
+![Interface do Casual no tema Papel](docs/preview.jpg)
+
 ## O que tem
 
 - **Agentes com nome, emoji, cor, persona, pasta própria, modelo e autonomia.**
@@ -11,6 +13,8 @@
 - **Chat com streaming**, markdown, código com highlight, raciocínio recolhível e ledger vertical de ferramentas.
 - **Permissões inline**: leitura liberada; escrita, shell e acesso externo pedem aprovação com o recurso exato.
 - **Modelo e variante por conversa** (ex.: DeepSeek `low/high/max`).
+- **Painel da sessão** com agente, pasta, modelo, preço por 1M, contexto, números da conversa e arquivos tocados.
+- **Ícones autorais** em SVG (61 glifos), abertura editorial e barra de status — sem biblioteca genérica.
 - **Cota e dólares do OpenCode Go** no topo, e **custos por modelo** (input/output/cache) com conta real de tokens.
 - **Anexos** (imagem, texto, PDF etc.) com menção `@arquivo`; o arquivo é salvo na pasta do agente.
 - **Ditado por voz** em pt-BR, fila enquanto a agente trabalha, busca, command palette (`Ctrl+K`), exportar `.md`, temas Papel/Tinta/Ametista, mobile.
@@ -155,6 +159,20 @@ npm run build   # gera ../public
 ```
 
 O servidor precisa estar rodando (`node server.mjs`) para o proxy.
+
+## Design
+
+O Casual usa a direção **Marginalia**: prosa em Newsreader, interface em Instrument Sans e
+números em monoespaçada. Três temas: Papel, Tinta e Ametista.
+
+- [`docs/ICONS.md`](docs/ICONS.md) — spec do conjunto autoral de ícones.
+- [`docs/icons.html`](docs/icons.html) — preview dos 61 glifos em 16/32/48 px.
+
+![Ícones autorais do Casual](docs/icons-preview.jpg)
+
+Referências estudadas para a UI: Linear, Vercel, Claude, ChatGPT, Perplexity, Raycast,
+LobeHub, Notion, Warp e Amie — mais os comentários do r/LocalLLaMA sobre cansaço de UI
+"bloated", settings escondidos e falta de contexto visível.
 
 ## Segurança
 

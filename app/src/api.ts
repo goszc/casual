@@ -169,6 +169,9 @@ export function normalizeMessages(raw: unknown[]): Message[] {
         .join("")
       const tools = content.filter((part) => part.type === "tool").map(toolFromPart)
       if (!text && !reasoning && tools.length === 0) continue
+      const rawModel = item.model as
+        | { id?: string; modelID?: string; providerID?: string; variant?: string }
+        | undefined
       pushAssistant({
         id: String(item.id),
         role: "assistant",
@@ -178,6 +181,13 @@ export function normalizeMessages(raw: unknown[]): Message[] {
         time: (item.time as { created?: number })?.created,
         cost: item.cost as number | undefined,
         tokens: item.tokens as Message["tokens"],
+        model: rawModel
+          ? {
+              providerID: rawModel.providerID || "",
+              modelID: rawModel.modelID || rawModel.id || "",
+              ...(rawModel.variant ? { variant: rawModel.variant } : {}),
+            }
+          : undefined,
       })
     } else if (type === "shell" && item.command) {
       const exit = item.exit

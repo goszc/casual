@@ -2,7 +2,7 @@ import { Children, isValidElement, useRef, useState, type ReactNode } from "reac
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import rehypeHighlight from "rehype-highlight"
-import { Check, Copy } from "lucide-react"
+import { Check, Copy } from "./Glyphs"
 
 import { cn } from "../lib"
 

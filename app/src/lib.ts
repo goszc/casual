@@ -1,4 +1,4 @@
-import type { Chat } from "./types"
+import type { Chat, ModelInfo, TokenUsage } from "./types"
 
 export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ")
@@ -15,6 +15,15 @@ export function formatTokens(value: number | undefined) {
   if (value < 1000) return String(value)
   if (value < 1_000_000) return (value / 1000).toFixed(value < 10_000 ? 1 : 0) + "k"
   return (value / 1_000_000).toFixed(2) + "M"
+}
+
+export function tokenCost(tokens: TokenUsage | undefined, cost: ModelInfo["cost"] | null | undefined) {
+  if (!tokens || !cost) return 0
+  const input = (tokens.input || 0) * (cost.input || 0)
+  const output = ((tokens.output || 0) + (tokens.reasoning || 0)) * (cost.output || 0)
+  const cacheRead = (tokens.cache?.read || 0) * (cost.cache?.read ?? cost.input ?? 0)
+  const cacheWrite = (tokens.cache?.write || 0) * (cost.cache?.write ?? cost.input ?? 0)
+  return (input + output + cacheRead + cacheWrite) / 1_000_000
 }
 
 export function formatDuration(start?: number, end?: number) {
@@ -82,13 +91,13 @@ export function fuzzy(query: string, value: string) {
 export function agentTagline(id: string, name: string) {
   switch (id) {
     case "luna":
-      return "Sua conversa casual, com ferramentas de verdade."
+      return "Papo reto e ferramenta na mão."
     case "grok":
-      return "Opinião sem filtro, ação de verdade."
+      return "Opinião sem filtro. Execução sem frescura."
     case "estudio":
-      return "Vídeo, mods e conteúdo — do roteiro ao arquivo."
+      return "Do roteiro ao render, sem sair da conversa."
     default:
-      return `${name} responde direto e executa quando precisa.`
+      return `${name} responde direto e resolve o que dá.`
   }
 }
 

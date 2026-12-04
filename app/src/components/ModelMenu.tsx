@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
-import { Check, ChevronDown, Search } from "lucide-react"
+import { Check, ChevronDown, Search } from "./Glyphs"
 import type { ModelInfo, ModelRef } from "../types"
 import { cn } from "../lib"
 
@@ -97,7 +97,11 @@ export function ModelMenu({
                       >
                         <span className="model-row__name">{model.name}</span>
                         <span className="model-row__meta">
-                          {model.context ? `${Math.round(model.context / 1000)}k ctx` : model.modelID}
+                          {model.cost
+                            ? `$${model.cost.input.toFixed(2)} in · $${model.cost.output.toFixed(2)} out /1M`
+                            : model.context
+                              ? `${Math.round(model.context / 1000)}k ctx`
+                              : model.modelID}
                         </span>
                         {selected ? <Check className="model-row__check" /> : null}
                       </button>

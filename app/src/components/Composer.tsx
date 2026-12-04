@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react"
-import { ArrowUp, Bot, Mic, Paperclip, Square, X } from "lucide-react"
+import { ArrowUp, Bot, Mic, Paperclip, Square, X } from "./Glyphs"
 import { useCasual, type AttachmentInput } from "../store"
-import { cn, formatMoney } from "../lib"
+import { cn, formatMoney, formatTokens } from "../lib"
 import { ModelMenu } from "./ModelMenu"
 
 type LocalAttachment = AttachmentInput & { id: string; size: number; preview?: string; displayName?: string }
@@ -202,9 +202,20 @@ export function Composer({ seed }: { seed: { text: string; id: number } | null }
   const canSend = !!text.trim() || attachments.length > 0
   const disabled = !running && !canSend
   const spentToday = spend?.output?.ok ? spend.output.dollars?.today : undefined
+  const draftTokens = text.trim() ? Math.max(1, Math.ceil(text.trim().length / 4)) : 0
   const hint = running
     ? "Enter enfileira · botão para parar"
-    : `${spentToday !== undefined ? formatMoney(spentToday) + " hoje" : activeChat?.cost ? formatMoney(activeChat.cost) : "Go"} · Enter envia`
+    : [
+        draftTokens ? `~${formatTokens(draftTokens)} tok` : "",
+        spentToday !== undefined
+          ? `${formatMoney(spentToday)} hoje`
+          : activeChat?.cost
+            ? formatMoney(activeChat.cost)
+            : "Go",
+        "Enter envia",
+      ]
+        .filter(Boolean)
+        .join(" · ")
 
   return (
     <div className="composer-wrap">
@@ -219,6 +230,11 @@ export function Composer({ seed }: { seed: { text: string; id: number } | null }
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
+        {dragging ? (
+          <div className="composer__drop" aria-hidden="true">
+            <Paperclip /> Solte para anexar
+          </div>
+        ) : null}
         {attachments.length > 0 ? (
           <div className="composer__attachments">
             {attachments.map((file) => (
@@ -259,8 +275,8 @@ export function Composer({ seed }: { seed: { text: string; id: number } | null }
           onPaste={onPaste}
           placeholder={
             running
-              ? `${activeAgent?.name || "A agente"} está trabalhando — Enter enfileira`
-              : `Escreva para ${activeAgent?.name || "sua agente"}…`
+              ? `${activeAgent?.name || "A agente"} tá na tarefa — Enter enfileira`
+              : `Manda pra ${activeAgent?.name || "a agente"}…`
           }
           aria-label="Mensagem"
           spellCheck
@@ -333,7 +349,7 @@ export function Composer({ seed }: { seed: { text: string; id: number } | null }
         </div>
       </form>
       <p className="composer__disclaimer">
-        {activeAgent?.name || "A agente"} pode ler e alterar arquivos na pasta dela. Revise antes de aprovar ações.
+        {activeAgent?.name || "A agente"} mexe nos arquivos da pasta do agente. Você aprova o que for sensível.
       </p>
     </div>
   )

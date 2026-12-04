@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Casual — Ícones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #f6f1e8;
+    --paper-raised: #fcf9f3;
+    --ink: #1b1915;
+    --muted: #675f53;
+    --faint: #6b6357;
+    --line: #ded6c8;
+    --accent: #b23a18;
+    --dark: #131210;
+    --dark-surface: #1b1916;
+    --dark-text: #ede6d9;
+    --dark-faint: #948b7c;
+    --serif: "Newsreader", Georgia, serif;
+    --sans: "Instrument Sans", "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 56px 32px 80px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--faint);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+  h1 {
+    font-family: var(--serif); font-weight: 500; letter-spacing: -.035em;
+    font-size: clamp(42px, 6vw, 72px); line-height: .98;
+    margin: 22px 0 14px; max-width: 760px;
+  }
+  h1 em { color: var(--accent); font-style: italic; }
+  .lead { max-width: 540px; color: var(--muted); font-size: 15px; line-height: 1.55; margin: 0; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 48px;
+    font-family: var(--mono); font-size: 10px; color: var(--faint);
+  }
+  .meta span { border: 1px solid var(--line); border-radius: 99px; padding: 4px 9px; background: var(--paper-raised); }
+  h2 {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--faint); font-weight: 500;
+    margin: 0 0 14px; display: flex; align-items: center; gap: 10px;
+  }
+  h2::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  }
+  .cell {
+    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 16px 12px 11px; display: flex; flex-direction: column; gap: 12px;
+    min-height: 104px; background: var(--paper-raised);
+  }
+  .cell .row { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+  .cell .row .small { opacity: .55; }
+  .cell code { font-family: var(--mono); font-size: 9.5px; color: var(--faint); }
+  .glyph { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .glyph.sm { width: 16px; height: 16px; }
+  .glyph.lg { width: 48px; height: 48px; }
+  .agents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 46px; }
+  .agent {
+    display: flex; align-items: center; gap: 14px; padding: 16px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--paper-raised);
+  }
+  .agent .tile {
+    width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+    background: #f2e3d9; color: var(--ink); flex: none;
+  }
+  .agent:nth-child(2) .tile { background: #e2eadf; }
+  .agent:nth-child(3) .tile { background: #e3e7ef; }
+  .agent strong { display: block; font-size: 14px; }
+  .agent span { font-family: var(--mono); font-size: 9.5px; color: var(--faint); }
+  .brandline {
+    display: flex; align-items: center; gap: 18px; margin-bottom: 46px;
+    padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper-raised);
+  }
+  .brandline .square {
+    width: 64px; height: 64px; border-radius: 18px; background: var(--ink); color: var(--paper);
+    display: grid; place-items: center; flex: none;
+  }
+  .brandline .glyph { width: 34px; height: 34px; }
+  .brandline p { margin: 0; font-family: var(--serif); font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
+  .brandline small { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--faint); margin-top: 5px; }
+  .dark {
+    background: var(--dark); color: var(--dark-text); border-radius: 18px;
+    padding: 30px; margin: 46px 0;
+  }
+  .dark h2 { color: var(--dark-faint); }
+  .dark h2::after { background: #322e27; }
+  .dark .grid { border-color: #322e27; }
+  .dark .cell { background: var(--dark-surface); border-color: #322e27; }
+  .dark .cell code { color: var(--dark-faint); }
+  .dark .cell .row .small { opacity: .45; }
+  .spec {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1px; background: var(--line); border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden; margin-bottom: 46px;
+  }
+  .spec div { background: var(--paper-raised); padding: 14px 16px; }
+  .spec dt { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .spec dd { margin: 5px 0 0; font-size: 14px; font-weight: 600; }
+  footer {
+    border-top: 1px solid var(--line); padding-top: 18px;
+    font-family: var(--mono); font-size: 9.5px; line-height: 1.7; color: var(--faint);
+    display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  }
+  a { color: inherit; }
+  @media (max-width: 700px) {
+    .wrap { padding: 32px 18px 60px; }
+    .agents { grid-template-columns: 1fr; }
+    .brandline { align-items: flex-start; }
+    .brandline p { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M18.6 7.2A7.4 7.4 0 1 0 18.6 16.8"/><circle cx="19.3" cy="12" r="1.15" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.8c.7 5 4.2 8.5 9.2 9.2-5 .7-8.5 4.2-9.2 9.2-.7-5-4.2-8.5-9.2-9.2 5-.7 8.5-4.2 9.2-9.2Z"/><circle cx="18.9" cy="5.1" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7.2l-4.8 3.3v-3.3h-1a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><path d="M8.5 9.5h7M8.5 13h4.5"/></symbol>
+  <symbol id="i-chat-plus" viewBox="0 0 24 24"><path d="M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7.2l-4.8 3.3v-3.3h-1a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><path d="M12 8.2v4.6M9.7 10.5h4.6"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4.5 3v-3h-.5a2 2 0 0 1-2-2v-8Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.8"/><path d="m15 15 5 5"/><circle cx="20" cy="20" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14.2 4.8 5 5L9.5 19.5l-6 1.5 1.5-6L14.2 4.8Z"/><path d="m12.8 6.2 5 5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h11M4 16.5h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.2"/><path d="M14.5 5v14"/><circle cx="17.5" cy="9.5" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.2 14.7A8 8 0 0 1 9.3 4.8a7.9 7.9 0 1 0 9.9 9.9Z"/><circle cx="18.6" cy="5.6" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7.5" ry="3.2"/><path d="M4.5 7v9.5c0 1.8 3.4 3.2 7.5 3.2s7.5-1.4 7.5-3.2V7"/><path d="M4.5 11.8c0 1.8 3.4 3.2 7.5 3.2s7.5-1.4 7.5-3.2"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 8.2v7.6M6 12.5c0-3.2 2.4-5.8 5.6-5.8H16"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3.5 7h17M3.5 12h17M3.5 17h17"/><circle cx="9" cy="7" r="1.7" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="11" cy="17" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4c3.2 2.8 3.2 13.2 0 16M4 12h16"/><circle cx="17" cy="7.5" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-attach" viewBox="0 0 24 24"><path d="m8.2 12.6 6.4-6.4a3.1 3.1 0 0 1 4.4 4.4l-8.4 8.4a4.6 4.6 0 0 1-6.5-6.5l7.6-7.6"/><path d="m7 14 6.4-6.4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M9 20.5h6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.5 4.2 3.8 11.1l6.7 2.4 2.4 6.7 7.6-16Z"/><path d="m10.5 13.5 10-9.3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 4.5h7l4 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Z"/><path d="M16 4.5v4h4M5 9.5v10a2 2 0 0 0 2 2h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 4.6 4.6L19.5 6.8"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.8 2.5 5.2 13.2h5.1l-1 8.3 8.5-10.7h-5l.9-8.3Z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z"/><path d="M3.5 10.5h17"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h7l5 5v12H6z"/><path d="M13 3.5v5h5M9 13h6M9 16.5h4"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="m4.5 8 2.2-4 4 1.6L12 4l4 1.6L18 4l1.8 4"/><path d="M9 8v11M15 8v11M3.5 13.5h17"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.8 9.5 12 5l9.2 4.5L12 14 2.8 9.5Z"/><path d="M6.5 11.5V16c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3v-4.5M21.2 9.5v5"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4.2 4.2 0 0 1 5-5l-2.7 2.7 2 2 2.7-2.7a4.2 4.2 0 0 1-5 5L7 18a2.1 2.1 0 1 1-3-3l9.5-8.5Z"/></symbol>
+</svg>
+
+<main class="wrap">
+  <div class="eyebrow">Casual · sistema de ícones</div>
+  <h1>Um jogo de ícones<br />com <em>tinta</em>.</h1>
+  <p class="lead">
+    Desenhados à mão para o Casual. Mesma grade, mesmo peso, terminações redondas e pequenas
+    marcas de imprensa — o ponto deslocado, o canto cortado. Sem biblioteca genérica.
+  </p>
+  <div class="meta">
+    <span>24px grid</span><span>stroke 1.8</span><span>round caps</span><span>currentColor</span><span>61 glifos</span>
+  </div>
+
+  <div class="brandline">
+    <div class="square"><svg class="glyph"><use href="#i-mark"/></svg></div>
+    <div>
+      <p>O “C” aberto com um ponto.</p>
+      <small>Marca do Casual · 34px</small>
+    </div>
+  </div>
+
+  <h2>Interface</h2>
+  <div class="grid">
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-chat-plus"/></svg><svg class="glyph sm"><use href="#i-chat"/></svg></div><code>chat / chat-plus</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-search"/></svg><svg class="glyph sm"><use href="#i-search"/></svg></div><code>search</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-plus"/></svg><svg class="glyph sm"><use href="#i-close"/></svg></div><code>plus / close</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-edit"/></svg><svg class="glyph sm"><use href="#i-edit"/></svg></div><code>edit</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-menu"/></svg><svg class="glyph sm"><use href="#i-more"/></svg></div><code>menu / more</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-panel"/></svg><svg class="glyph sm"><use href="#i-panel"/></svg></div><code>panel</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-moon"/></svg><svg class="glyph sm"><use href="#i-sun"/></svg></div><code>moon / sun</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-coins"/></svg><svg class="glyph sm"><use href="#i-coins"/></svg></div><code>coins</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-branch"/></svg><svg class="glyph sm"><use href="#i-branch"/></svg></div><code>branch</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-sliders"/></svg><svg class="glyph sm"><use href="#i-sliders"/></svg></div><code>sliders</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-globe"/></svg><svg class="glyph sm"><use href="#i-globe"/></svg></div><code>globe</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-attach"/></svg><svg class="glyph sm"><use href="#i-attach"/></svg></div><code>attach</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-mic"/></svg><svg class="glyph sm"><use href="#i-mic"/></svg></div><code>mic</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-send"/></svg><svg class="glyph sm"><use href="#i-send"/></svg></div><code>send</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-copy"/></svg><svg class="glyph sm"><use href="#i-copy"/></svg></div><code>copy</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-check"/></svg><svg class="glyph sm"><use href="#i-check"/></svg></div><code>check</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-folder"/></svg><svg class="glyph sm"><use href="#i-folder"/></svg></div><code>folder</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-file"/></svg><svg class="glyph sm"><use href="#i-file"/></svg></div><code>file</code></div>
+  </div>
+
+  <h2 style="margin-top:40px">Agentes</h2>
+  <div class="agents">
+    <div class="agent"><div class="tile"><svg class="glyph lg"><use href="#i-moon"/></svg></div><div><strong>Luna</strong><span>moon</span></div></div>
+    <div class="agent"><div class="tile"><svg class="glyph lg"><use href="#i-bolt"/></svg></div><div><strong>Grok</strong><span>bolt</span></div></div>
+    <div class="agent"><div class="tile"><svg class="glyph lg"><use href="#i-film"/></svg></div><div><strong>Estúdio</strong><span>film</span></div></div>
+  </div>
+
+  <h2>Ideias</h2>
+  <div class="grid">
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-compass"/></svg></div><code>compass</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-cap"/></svg></div><code>cap</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-wrench"/></svg></div><code>wrench</code></div>
+    <div class="cell"><div class="row"><svg class="glyph"><use href="#i-spark"/></svg></div><code>spark</code></div>
+  </div>
+
+  <div class="dark">
+    <h2>Tinta</h2>
+    <div class="grid">
+      <div class="cell"><div class="row"><svg class="glyph"><use href="#i-mark"/></svg><svg class="glyph sm"><use href="#i-spark"/></svg></div><code>mark / spark</code></div>
+      <div class="cell"><div class="row"><svg class="glyph"><use href="#i-chat"/></svg><svg class="glyph sm"><use href="#i-chat"/></svg></div><code>chat</code></div>
+      <div class="cell"><div class="row"><svg class="glyph"><use href="#i-search"/></svg><svg class="glyph sm"><use href="#i-search"/></svg></div><code>search</code></div>
+      <div class="cell"><div class="row"><svg class="glyph"><use href="#i-moon"/></svg><svg class="glyph sm"><use href="#i-sun"/></svg></div><code>moon / sun</code></div>
+      <div class="cell"><div class="row"><svg class="glyph"><use href="#i-coins"/></svg><svg class="glyph sm"><use href="#i-coins"/></svg></div><code>coins</code></div>
+      <div class="cell"><div class="row"><svg class="glyph"><use href="#i-send"/></svg><svg class="glyph sm"><use href="#i-send"/></svg></div><code>send</code></div>
+    </div>
+  </div>
+
+  <h2>Especificação</h2>
+  <dl class="spec">
+    <div><dt>Grade</dt><dd>24 × 24</dd></div>
+    <div><dt>Traço</dt><dd>1.8 px</dd></div>
+    <div><dt>Terminais</dt><dd>redondos</dd></div>
+    <div><dt>Cor</dt><dd>currentColor</dd></div>
+    <div><dt>Margem</dt><dd>2 px</dd></div>
+    <div><dt>Detalhe</dt><dd>ponto de tinta</dd></div>
+  </dl>
+
+  <footer>
+    <span>Casual · desenhado à mão em SVG<br />sem biblioteca de ícones</span>
+    <span>workflow inspirado em <a href="https://github.com/sergiobanhos/generate-icons">generate-icons</a><br />e <a href="https://github.com/jezweb/claude-skills">icon-set-generator</a></span>
+  </footer>
+</main>
+</body>
+</html>

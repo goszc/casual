@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react"
-import { Sparkles, WifiOff } from "lucide-react"
+import { Sparkles, WifiOff } from "./components/Glyphs"
 import { useCasual } from "./store"
-import { Login, Sidebar, Toasts, Topbar } from "./components/Chrome"
+import { Login, Sidebar, StatusBar, Toasts, Topbar } from "./components/Chrome"
 import { Thread } from "./components/Thread"
 import { Composer } from "./components/Composer"
-import { AgentDialog, CommandPalette, ContextSheet, SettingsSheet } from "./components/Dialogs"
+import { SessionRail } from "./components/SessionRail"
+import { AgentDialog, CommandPalette, ContextSheet, CostSheet, GitHubSheet, SettingsSheet } from "./components/Dialogs"
 
 export default function App() {
   const {
@@ -31,7 +32,28 @@ export default function App() {
   const [agentDialog, setAgentDialog] = useState<{ open: boolean; id: string | null }>({ open: false, id: null })
   const [contextOpen, setContextOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [costOpen, setCostOpen] = useState(false)
+  const [githubOpen, setGithubOpen] = useState(false)
+  const [railOpen, setRailOpen] = useState(() => {
+    try {
+      return localStorage.getItem("casual.rail") !== "0"
+    } catch {
+      return true
+    }
+  })
   const [seed, setSeed] = useState<{ text: string; id: number } | null>(null)
+
+  function toggleRail() {
+    setRailOpen((value) => {
+      const next = !value
+      try {
+        localStorage.setItem("casual.rail", next ? "1" : "0")
+      } catch {
+        // storage is optional
+      }
+      return next
+    })
+  }
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -101,22 +123,49 @@ export default function App() {
         }}
         onEditAgent={(id) => setAgentDialog({ open: true, id })}
         onOpenContext={() => setContextOpen(true)}
+        onOpenCosts={() => setCostOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenPalette={() => setPaletteOpen(true)}
       />
       <main className="main">
-        <Topbar onMenu={() => setSidebarOpen(true)} onOpenSettings={() => setSettingsOpen(true)} />
-        <Thread
-          agent={activeAgent}
-          chat={activeChat}
-          messages={messages}
-          live={live}
-          running={running}
-          loading={loadingChat}
-          permissions={permissions}
-          onSuggestion={(text) => setSeed({ text, id: Date.now() })}
+        <Topbar
+          onMenu={() => setSidebarOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenCosts={() => setCostOpen(true)}
+          onOpenGithub={() => setGithubOpen(true)}
+          railOpen={railOpen}
+          onToggleRail={toggleRail}
         />
-        <Composer seed={seed} />
+        <div className="main__body">
+          <div className="conversation">
+            <Thread
+              agent={activeAgent}
+              chat={activeChat}
+              messages={messages}
+              live={live}
+              running={running}
+              loading={loadingChat}
+              permissions={permissions}
+              onSuggestion={(text) => setSeed({ text, id: Date.now() })}
+              onOpenContext={() => setContextOpen(true)}
+            />
+            <Composer seed={seed} />
+          </div>
+          <SessionRail
+            open={railOpen}
+            onClose={() => {
+              setRailOpen(false)
+              try {
+                localStorage.setItem("casual.rail", "0")
+              } catch {
+                // storage is optional
+              }
+            }}
+            onOpenCosts={() => setCostOpen(true)}
+            onOpenGithub={() => setGithubOpen(true)}
+          />
+        </div>
+        <StatusBar />
       </main>
 
       <CommandPalette
@@ -125,6 +174,8 @@ export default function App() {
         onNewChat={() => void newChat()}
         onOpenContext={() => setContextOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenCosts={() => setCostOpen(true)}
+        onOpenGithub={() => setGithubOpen(true)}
         onEditAgent={(id) => setAgentDialog({ open: true, id })}
       />
       <AgentDialog
@@ -134,6 +185,8 @@ export default function App() {
       />
       <ContextSheet open={contextOpen} onClose={() => setContextOpen(false)} />
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <CostSheet open={costOpen} onClose={() => setCostOpen(false)} />
+      <GitHubSheet open={githubOpen} onClose={() => setGithubOpen(false)} />
       <Toasts />
     </div>
   )

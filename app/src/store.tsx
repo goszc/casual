@@ -553,9 +553,11 @@ export function CasualProvider({ children }: { children: ReactNode }) {
         const [history, info] = await Promise.all([api.chats.messages(id), api.chats.get(id).catch(() => null)])
         setMessages(normalizeMessages(history.data || []))
         const session = (info as { data?: Record<string, unknown> } | null)?.data as
-          | { time?: { busy?: number } }
+          | { time?: { busy?: number; idle?: number } }
           | undefined
-        if (session?.time?.busy) setRunningSafe(true)
+        const busy = session?.time?.busy
+        const idle = session?.time?.idle
+        if (busy && (!idle || busy > idle)) setRunningSafe(true)
       } catch (error) {
         toast(error instanceof Error ? error.message : String(error), "error")
       } finally {
@@ -605,6 +607,7 @@ export function CasualProvider({ children }: { children: ReactNode }) {
   )
 
   const newChat = useCallback(async () => {
+    if (chatIdRef.current && messages.length === 0) return
     const agent = agents.find((item) => item.id === agentIdRef.current) || agents[0]
     if (!agent) return
     try {
@@ -621,7 +624,7 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       toast(error instanceof Error ? error.message : String(error), "error")
     }
-  }, [agents, setRunningSafe, toast])
+  }, [agents, messages.length, setRunningSafe, toast])
 
   const send = useCallback(
     async (text: string, files?: AttachmentInput[]) => {
