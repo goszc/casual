@@ -6,7 +6,15 @@ import { Check, Copy } from "./Glyphs"
 
 import { cn } from "../lib"
 
-function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }) {
+function CopyButton({
+  text,
+  label = "Copiar",
+  compact = false,
+}: {
+  text: string
+  label?: string
+  compact?: boolean
+}) {
   const [done, setDone] = useState(false)
   return (
     <button
@@ -22,9 +30,10 @@ function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }
         }
       }}
       aria-label={done ? "Copiado" : label}
+      title={done ? "Copiado" : label}
     >
       {done ? <Check /> : <Copy />}
-      {done ? "Copiado" : label}
+      {compact ? null : done ? "Copiado" : label}
     </button>
   )
 }

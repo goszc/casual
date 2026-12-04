@@ -2886,9 +2886,14 @@ pre {
    Workspace pass — session rail, status bar, editorial home
    ============================================================ */
 
-:where(button, a, input, textarea, select, summary):focus-visible {
+:where(button, a, summary, [role="button"]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* Text fields already show focus on the field or on the composer. */
+.composer__input:focus-visible,
+.side-search input:focus-visible {
+  outline: none;
 }
 
 .main__body {
@@ -3691,6 +3696,35 @@ pre {
   padding: 1px 5px;
 }
 .assistant__actions { opacity: 0.55; }
+.assistant__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+.assistant__foot .action-btn {
+  padding: 1px 3px;
+  font-size: 9.5px;
+}
+.assistant__foot .action-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.assistant__mode {
+  color: var(--muted);
+  font-weight: 600;
+}
+.assistant__foot-sep {
+  opacity: 0.45;
+}
+.assistant__foot--live {
+  color: var(--accent);
+}
 
 /* ---------- composer ---------- */
 .composer { position: relative; }
