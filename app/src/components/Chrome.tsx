@@ -277,6 +277,8 @@ export function Sidebar({
     () => plainChats.filter((chat) => !query || chat.title.toLowerCase().includes(query.toLowerCase())),
     [plainChats, query],
   )
+  const plainRecent = useMemo(() => plainFiltered.filter((chat) => !chat.archived), [plainFiltered])
+  const plainArchived = useMemo(() => plainFiltered.filter((chat) => chat.archived), [plainFiltered])
 
   const closeMenu = useCallback(
     (restoreFocus = false) => {
@@ -353,26 +355,58 @@ export function Sidebar({
               </h2>
               <span className="side-count">{plainChats.length}</span>
             </div>
-            {plainFiltered.length > 0 ? (
+            {plainRecent.length > 0 ? (
               <div className="chat-rows">
-                {plainFiltered.map((chat) => (
-                  <button
+                {plainRecent.map((chat) => (
+                  <ChatRow
                     key={chat.id}
-                    type="button"
-                    className={cn("chat-row", chat.id === chatId && "active")}
-                    onClick={() => {
+                    chat={chat}
+                    active={chat.id === chatId}
+                    menuOpen={menu?.chat.id === chat.id}
+                    onOpen={() => {
                       void openPlainChat(chat.id)
                       onClose()
                     }}
-                  >
-                    <span className="chat-row__title">{truncate(chat.title, 42)}</span>
-                    <span className="chat-row__time">{relativeTime(chat.updated)}</span>
-                  </button>
+                    onMenu={setMenu}
+                    onRestore={() => restoreChat(chat)}
+                  />
                 ))}
               </div>
-            ) : (
+            ) : plainArchived.length === 0 ? (
               <p className="side-empty">{query ? "Nada encontrado." : "Nenhum chat ainda."}</p>
-            )}
+            ) : null}
+            {plainArchived.length > 0 ? (
+              <div className="chat-group">
+                <button
+                  type="button"
+                  className="chat-group__toggle"
+                  onClick={() => setArchivedOpen((value) => !value)}
+                  aria-expanded={archivedOpen}
+                >
+                  {archivedOpen ? <ChevronDown /> : <ChevronRight />}
+                  <span>Arquivadas</span>
+                  <span className="chat-group__count">{plainArchived.length}</span>
+                </button>
+                {archivedOpen ? (
+                  <div className="chat-rows">
+                    {plainArchived.map((chat) => (
+                      <ChatRow
+                        key={chat.id}
+                        chat={chat}
+                        active={chat.id === chatId}
+                        menuOpen={menu?.chat.id === chat.id}
+                        onOpen={() => {
+                          void openPlainChat(chat.id)
+                          onClose()
+                        }}
+                        onMenu={setMenu}
+                        onRestore={() => restoreChat(chat)}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             <button
               type="button"
               className="agent-new"

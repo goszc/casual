@@ -927,6 +927,7 @@ export function CasualProvider({ children }: { children: ReactNode }) {
   const archiveChat = useCallback(async (id: string, archived: boolean) => {
     const data = archived ? await api.chats.archive(id) : await api.chats.unarchive(id)
     setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, archived: data.archived } : chat)))
+    setPlainChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, archived: data.archived } : chat)))
   }, [])
 
   const deleteChat = useCallback(
