@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react"
-import { ArrowUp, Chip, Mic, Paperclip, Square, X } from "./Glyphs"
+import { ArrowUp, Chip, ImageIcon, Mic, Paperclip, Square, X } from "./Glyphs"
 import { useCasual, type AttachmentInput } from "../store"
 import { cn, formatMoney, formatTokens } from "../lib"
 import { ModelMenu } from "./ModelMenu"
@@ -9,7 +9,13 @@ type LocalAttachment = AttachmentInput & { id: string; size: number; preview?: s
 const MAX_FILES = 3
 const MAX_SIZE = 15 * 1024 * 1024
 
-export function Composer({ seed }: { seed: { text: string; id: number } | null }) {
+export function Composer({
+  seed,
+  onOpenMedia,
+}: {
+  seed: { text: string; id: number } | null
+  onOpenMedia: () => void
+}) {
   const {
     activeAgent,
     activeChat,
@@ -294,6 +300,15 @@ export function Composer({ seed }: { seed: { text: string; id: number } | null }
                 event.target.value = ""
               }}
             />
+            <button
+              type="button"
+              className="icon-btn icon-btn--sm"
+              aria-label="Mídia: gerar imagem ou vídeo"
+              title="Mídia: gerar imagem ou vídeo"
+              onClick={onOpenMedia}
+            >
+              <ImageIcon />
+            </button>
             <button
               type="button"
               className="icon-btn icon-btn--sm"

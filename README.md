@@ -15,6 +15,7 @@
 - **Modelo e variante por conversa** (ex.: DeepSeek `low/high/max`).
 - **Painel da sessão** com agente, pasta, modelo, preço por 1M, contexto, números da conversa e arquivos tocados.
 - **Ícones Kubai line** (dois tons, animação no hover) e marca autoral em SVG — sem cara de Lucide.
+- **Mídia (Real Oficial)**: presets de prompt para imagem, thumbnail, vídeo e Xablau, com orçamento em créditos e confirmação antes de gastar. MCP remoto via OAuth.
 - **Cota e dólares do OpenCode Go** no topo, e **custos por modelo** (input/output/cache) com conta real de tokens.
 - **Anexos** (imagem, texto, PDF etc.) com menção `@arquivo`; o arquivo é salvo na pasta do agente.
 - **Ditado por voz** em pt-BR, fila enquanto a agente trabalha, busca, command palette (`Ctrl+K`), exportar `.md`, temas Papel/Tinta/Ametista, mobile.
@@ -173,6 +174,31 @@ números em monoespaçada. Três temas: Papel, Tinta e Ametista.
 Referências estudadas para a UI: Linear, Vercel, Claude, ChatGPT, Perplexity, Raycast,
 LobeHub, Notion, Warp e Amie — mais os comentários do r/LocalLLaMA sobre cansaço de UI
 "bloated", settings escondidos e falta de contexto visível.
+
+## Mídia
+
+A aba **Mídia** monta o prompt e o fluxo de créditos do [Real Oficial](https://realoficial.com.br):
+
+- imagem, thumbnail, personagem, produto, cenário;
+- vídeo cinematográfico, anúncio, canal dark e Xablau;
+- padrão 9:16, modo econômico, orçamento antes de gastar;
+- o agente usa o MCP `real-oficial` e só confirma depois do seu OK.
+
+O MCP é remoto com OAuth 2.1 + PKCE. Configure uma vez no OpenCode:
+
+```jsonc
+"mcp": {
+  "servers": {
+    "real-oficial": {
+      "type": "remote",
+      "url": "https://api.realoficial.com.br/mcp"
+    }
+  }
+}
+```
+
+Depois rode `/mcps` no OpenCode e conclua o login. Detalhes, limites de créditos e
+frameworks de prompt: [`docs/REAL-OFICIAL.md`](docs/REAL-OFICIAL.md).
 
 ## Segurança
 

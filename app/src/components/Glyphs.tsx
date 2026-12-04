@@ -25,6 +25,7 @@ import {
   GitBranch as KGitBranch,
   Globe as KGlobe,
   GraduationCap as KGraduationCap,
+  Image as KImage,
   ListTree as KListTree,
   LogOut as KLogOut,
   Menu as KMenu,
@@ -50,7 +51,9 @@ import {
   TriangleAlert as KTriangleAlert,
   Type as KType,
   User as KUser,
+  Video as KVideo,
   Volume as KVolume,
+  Wand as KWand,
   Wifi as KWifi,
   WifiOff as KWifiOff,
   Wrench as KWrench,
@@ -144,6 +147,9 @@ export const FolderOpen = make(KFolderOpen)
 export const Github = make(KGitBranch)
 export const Globe2 = make(KGlobe)
 export const GraduationCap = make(KGraduationCap)
+export const ImageIcon = make(KImage)
+export const VideoIcon = make(KVideo)
+export const Wand = make(KWand)
 export const ListTree = make(KListTree)
 export const LogOut = make(KLogOut)
 export const Menu = make(KMenu)

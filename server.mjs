@@ -976,11 +976,14 @@ const server = http.createServer(async (req, res) => {
           const sessionID = created?.data?.id
           if (!sessionID) throw new Error("Não consegui abrir a sessão de análise")
           const text = [
-            "Você é um analista de custo de LLM. Responda em português, em no máximo 3 bullets curtos:",
-            "1) onde o custo está indo; 2) qual modelo mais barato usar para quê; 3) uma economia concreta.",
-            "Não invente números; use só os dados abaixo.",
+            "Você é um analista de custo de LLM. Responda em português, em no máximo 4 bullets. Não repita a tabela; seja específico.",
+            "1) Onde o gasto está: separe o preço de tabela da sessão do Go oficial. Se o Go não tiver breakdown por modelo, diga isso e não invente.",
+            "2) Modelo por tipo de tarefa: rotina, entrada pesada, saída pesada e código. Cite os preços por 1M e o custo por resposta do mix informado.",
+            "3) Economia: se trocar o modelo atual pelo mais barato para o mix, calcule o valor por 100 respostas e por mês (assuma ~100 respostas/mês se não houver dado melhor). Compare com o Go.",
+            "4) Veredito: se a economia for menor que $0.01 por 100 respostas, diga que trocar de modelo é irrelevante e que o caminho é cortar tokens/chamadas ou usar o Go.",
+            "Use apenas os números abaixo. Se faltar dado, diga 'sem dado' em vez de estimar.",
             "",
-            String(input.summary || "").slice(0, 12000),
+            String(input.summary || "").slice(0, 16000),
           ].join("\n")
           await oc("POST", `/api/session/${encodeURIComponent(sessionID)}/prompt`, { text })
           const deadline = Date.now() + 75_000

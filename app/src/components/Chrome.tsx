@@ -19,6 +19,7 @@ import {
   Trash2,
   X,
   Globe2,
+  ImageIcon,
   LogOut,
   Mark,
   Menu,
@@ -135,6 +136,7 @@ export function Sidebar({
   onOpenContext,
   onOpenCosts,
   onOpenGithub,
+  onOpenMedia,
   onOpenSettings,
   onOpenPalette,
 }: {
@@ -145,6 +147,7 @@ export function Sidebar({
   onOpenContext: () => void
   onOpenCosts: () => void
   onOpenGithub: () => void
+  onOpenMedia: () => void
   onOpenSettings: () => void
   onOpenPalette: () => void
 }) {
@@ -318,6 +321,10 @@ export function Sidebar({
           <button className="side-action" type="button" onClick={onOpenContext}>
             <Globe2 />
             <span>Contexto global</span>
+          </button>
+          <button className="side-action" type="button" onClick={onOpenMedia}>
+            <ImageIcon />
+            <span>Mídia</span>
           </button>
           <button className="side-action" type="button" onClick={onOpenCosts}>
             <Coins />

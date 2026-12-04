@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Github,
   Globe2,
+  ImageIcon,
   LogOut,
   MessageSquarePlus,
   MoonStar,
@@ -80,7 +81,7 @@ function Modal({
   )
 }
 
-function Sheet({
+export function Sheet({
   open,
   onClose,
   title,
@@ -127,6 +128,7 @@ export function CommandPalette({
   onOpenSettings,
   onOpenCosts,
   onOpenGithub,
+  onOpenMedia,
   onEditAgent,
 }: {
   open: boolean
@@ -136,6 +138,7 @@ export function CommandPalette({
   onOpenSettings: () => void
   onOpenCosts: () => void
   onOpenGithub: () => void
+  onOpenMedia: () => void
   onEditAgent: (id: string | null) => void
 }) {
   const { agents, chats, selectAgent, openChat, setTheme, theme, activeAgent } = useCasual()
@@ -155,6 +158,14 @@ export function CommandPalette({
     { kind: "action", id: "new", label: "Novo chat", hint: "Ctrl K", icon: <MessageSquarePlus />, run: onNewChat },
     { kind: "action", id: "context", label: "Contexto global", hint: "todos os agentes", icon: <Globe2 />, run: onOpenContext },
     { kind: "action", id: "costs", label: "Custos por modelo", icon: <Coins />, run: onOpenCosts },
+    {
+      kind: "action",
+      id: "media",
+      label: "Mídia (imagem/vídeo)",
+      hint: "Real Oficial",
+      icon: <ImageIcon />,
+      run: onOpenMedia,
+    },
     { kind: "action", id: "github", label: "GitHub", hint: "login e repo", icon: <Github />, run: onOpenGithub },
     { kind: "action", id: "settings", label: "Ajustes", icon: <Settings />, run: onOpenSettings },
     { kind: "action", id: "agent-new", label: "Criar agente", icon: <Plus />, run: () => onEditAgent(null) },
@@ -843,23 +854,59 @@ export function CostSheet({ open, onClose }: { open: boolean; onClose: () => voi
     (model) => (model.cost?.input || 0) > 0 || (model.cost?.output || 0) > 0,
   )
   const tableModels = paidModels.length > 0 ? paidModels : cheapest
+  const assistantCount = Math.max(1, messages.filter((message) => message.role === "assistant" && message.tokens).length)
+  const avgInput = total.input > 0 ? total.input / assistantCount : 1_000
+  const avgOutput = total.output > 0 ? total.output / assistantCount : 500
+  const mixCost = (model: ModelInfo) =>
+    (avgInput * (model.cost?.input || 0) + avgOutput * (model.cost?.output || 0)) / 1_000_000
+  const priced = models.filter((model) => model.cost)
+  const cheapestForMix = [...priced].sort((a, b) => mixCost(a) - mixCost(b))[0]
+  const currentInfo = models.find(
+    (model) => model.providerID === current?.providerID && model.modelID === current?.modelID,
+  )
+  const currentMixCost = currentInfo ? mixCost(currentInfo) : null
+  const cheapestMixCost = cheapestForMix ? mixCost(cheapestForMix) : null
+  const savings100 =
+    currentMixCost !== null && cheapestMixCost !== null ? Math.max(0, currentMixCost - cheapestMixCost) * 100 : 0
+  const alreadyCheapest = Boolean(
+    currentInfo &&
+      cheapestForMix &&
+      currentInfo.providerID === cheapestForMix.providerID &&
+      currentInfo.modelID === cheapestForMix.modelID,
+  )
 
   async function askAi() {
     setBusy(true)
     setError("")
     setAdvice(null)
     const summary = [
-      `Sessão: ${formatTokens(total.input)} tokens de entrada, ${formatTokens(total.output)} de saída; custo de tabela ${formatMoney(total.cost)}.`,
-      `Modelo atual: ${current ? `${current.providerID}/${current.modelID}` : "não definido"}.`,
-      `Go: hoje ${formatMoney(spend?.output?.dollars?.today || 0)}, mês ${formatMoney(spend?.output?.dollars?.month || 0)}.`,
-      "Modelos (entrada/saída por 1M, estimativa de 1k entrada + 500 saída):",
+      `Sessão: ${formatTokens(total.input)} tokens de entrada, ${formatTokens(total.output)} de saída; preço de tabela ${formatMoney(total.cost)}.`,
+      `Mix médio por resposta: ${Math.round(avgInput)} in / ${Math.round(avgOutput)} out em ${assistantCount} respostas.`,
+      `Modelo atual: ${currentInfo?.name || (current ? `${current.providerID}/${current.modelID}` : "não definido")} (~${formatMoney(currentMixCost || 0)}/resposta).`,
+      `Mais barato para este mix: ${cheapestForMix?.name || "sem modelo"} (~${formatMoney(cheapestMixCost || 0)}/resposta).`,
+      `Economia estimada: ${formatMoney(savings100)} por 100 respostas.`,
+      alreadyCheapest ? "O modelo atual já é o mais barato para este mix." : "",
+      `Go oficial: hoje ${formatMoney(spend?.output?.dollars?.today || 0)}, semana ${formatMoney(spend?.output?.dollars?.week || 0)}, mês ${formatMoney(spend?.output?.dollars?.month || 0)}. O Go não tem breakdown por modelo — não invente um.`,
+      `Limites Go: 5h ${Math.round(spend?.output?.rolling?.percent || 0)}%, semana ${Math.round(spend?.output?.weekly?.percent || 0)}%, mês ${Math.round(spend?.output?.monthly?.percent || 0)}%.`,
+      "",
+      "Uso real por modelo nesta conversa (tokens e preço de tabela):",
+      ...(rows.length
+        ? rows.map(
+            (row) =>
+              `- ${row.model?.name || "desconhecido"}: ${formatTokens(row.tokens.input)} in, ${formatTokens(row.tokens.output)} out, cache ${formatTokens((row.tokens.cache?.read || 0) + (row.tokens.cache?.write || 0))}, ${formatMoney(row.cost)}.`,
+          )
+        : ["- sem tokens registrados nesta conversa."]),
+      "",
+      "Modelos (entrada/saída por 1M, preço de tabela):",
       ...summaryModels.map(
         (model) =>
-          `- ${model.name}: $${model.cost?.input ?? 0}/$${model.cost?.output ?? 0} por 1M; ~${formatMoney(
+          `- ${model.name}: $${(model.cost?.input ?? 0).toFixed(2)}/$${(model.cost?.output ?? 0).toFixed(2)} por 1M; ~${formatMoney(
             estimateResponse(model),
-          )} por resposta.`,
+          )} por resposta de 1k+500.`,
       ),
-    ].join("\n")
+    ]
+      .filter(Boolean)
+      .join("\n")
 
     try {
       const response = await fetch("/api/cost/advice", {
@@ -912,6 +959,30 @@ export function CostSheet({ open, onClose }: { open: boolean; onClose: () => voi
           <strong>{formatMoney(spend?.output?.dollars?.today || 0)}</strong>
           <small>mês {formatMoney(spend?.output?.dollars?.month || 0)}</small>
         </div>
+      </div>
+
+      <div className="cost-verdict">
+        <div className="cost-verdict__head">
+          <span>Conta rápida</span>
+          <strong>{savings100 > 0 ? `${formatMoney(savings100)} / 100 respostas` : "sem economia relevante"}</strong>
+        </div>
+        <p>
+          Mix médio: <b>{Math.round(avgInput)} in · {Math.round(avgOutput)} out</b> por resposta
+          {total.input || total.output ? ` (${assistantCount} respostas)` : " (estimativa 1k + 500)"}.
+        </p>
+        {cheapestForMix ? (
+          <p>
+            Mais barato para esse mix: <b>{cheapestForMix.name}</b> a{" "}
+            <b>{formatMoney(cheapestMixCost || 0)}</b> por resposta.
+            {alreadyCheapest ? " Você já está nele." : ""}
+          </p>
+        ) : null}
+        {!alreadyCheapest && savings100 > 0 && savings100 < 0.01 ? (
+          <p className="cost-verdict__note">
+            A troca economiza centavos. O gasto real está no Go — corte chamadas e tokens antes de trocar de modelo.
+          </p>
+        ) : null}
+        {!currentInfo ? <p className="cost-verdict__note">Escolha um modelo para comparar com o seu mix.</p> : null}
       </div>
 
       {rows.length > 0 ? (

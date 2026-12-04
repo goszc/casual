@@ -5,6 +5,7 @@ import { Login, Sidebar, StatusBar, Toasts, Topbar } from "./components/Chrome"
 import { Thread } from "./components/Thread"
 import { Composer } from "./components/Composer"
 import { SessionRail } from "./components/SessionRail"
+import { MediaSheet } from "./components/MediaSheet"
 import { AgentDialog, CommandPalette, ContextSheet, CostSheet, GitHubSheet, SettingsSheet } from "./components/Dialogs"
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [costOpen, setCostOpen] = useState(false)
   const [githubOpen, setGithubOpen] = useState(false)
+  const [mediaOpen, setMediaOpen] = useState(false)
   const [railOpen, setRailOpen] = useState(() => {
     try {
       return localStorage.getItem("casual.rail") !== "0"
@@ -125,6 +127,7 @@ export default function App() {
         onOpenContext={() => setContextOpen(true)}
         onOpenCosts={() => setCostOpen(true)}
         onOpenGithub={() => setGithubOpen(true)}
+        onOpenMedia={() => setMediaOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenPalette={() => setPaletteOpen(true)}
       />
@@ -147,7 +150,7 @@ export default function App() {
               onSuggestion={(text) => setSeed({ text, id: Date.now() })}
               onOpenContext={() => setContextOpen(true)}
             />
-            <Composer seed={seed} />
+            <Composer seed={seed} onOpenMedia={() => setMediaOpen(true)} />
           </div>
           <SessionRail
             open={railOpen}
@@ -174,6 +177,7 @@ export default function App() {
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenCosts={() => setCostOpen(true)}
         onOpenGithub={() => setGithubOpen(true)}
+        onOpenMedia={() => setMediaOpen(true)}
         onEditAgent={(id) => setAgentDialog({ open: true, id })}
       />
       <AgentDialog
@@ -185,6 +189,11 @@ export default function App() {
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <CostSheet open={costOpen} onClose={() => setCostOpen(false)} />
       <GitHubSheet open={githubOpen} onClose={() => setGithubOpen(false)} />
+      <MediaSheet
+        open={mediaOpen}
+        onClose={() => setMediaOpen(false)}
+        onUse={(text) => setSeed({ text, id: Date.now() })}
+      />
       <Toasts />
     </div>
   )
