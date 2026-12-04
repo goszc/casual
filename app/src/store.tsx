@@ -203,6 +203,9 @@ export function CasualProvider({ children }: { children: ReactNode }) {
       reasoning: current.reasoning,
       tools,
       time: current.startedAt,
+      firstToken: current.startedAt,
+      completed: Date.now(),
+      mode: "build",
     }
     setMessages((prev) => [...prev.filter((item) => item.id !== message.id), message])
   }, [setRunningSafe])
@@ -261,6 +264,46 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const syncCurrent = useCallback(async () => {
+    const id = chatIdRef.current
+    if (!id) return
+    try {
+      const [history, info] = await Promise.all([
+        api.chats.messages(id),
+        api.chats.get(id).catch(() => null),
+      ])
+      const server = normalizeMessages(history.data || [])
+      setMessages((prev) => {
+        const local = prev.filter((message) => {
+          if (!message.id.startsWith("local-")) return false
+          if (message.failed) return true
+          // A queued bubble disappears as soon as the same text lands in the session.
+          return !server.some(
+            (item) =>
+              item.role === "user" &&
+              item.text.trim() === message.text.trim() &&
+              Math.abs((item.time || 0) - (message.time || 0)) < 120_000,
+          )
+        })
+        return local.length ? [...server, ...local] : server
+      })
+      const session = (info as { data?: { time?: { busy?: number; idle?: number } } } | null)?.data
+      const busy = session?.time?.busy
+      const idle = session?.time?.idle
+      if (busy && (!idle || busy > idle)) {
+        setRunningSafe(true)
+      } else {
+        setRunningSafe(false)
+        if (liveRef.current) {
+          liveRef.current = null
+          setLive(null)
+        }
+      }
+    } catch {
+      // keep the last known state when the server is unreachable
+    }
+  }, [setRunningSafe])
+
   const boot = useCallback(async () => {
     setBootError(null)
     try {
@@ -311,15 +354,41 @@ export function CasualProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!authed) return
-    const close = openEventStream(handleEvent, setStatus)
+    const close = openEventStream(handleEvent, (state) => {
+      setStatus(state)
+      if (state === "connected") void syncCurrent()
+    })
     return close
   }, [authed]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!authed) return
-    const timer = window.setInterval(() => void refreshQuota(), 60_000)
+    const timer = window.setInterval(() => void refreshQuota(), 10_000)
     return () => window.clearInterval(timer)
   }, [authed, refreshQuota])
+
+  useEffect(() => {
+    if (!authed) return
+    const resume = () => {
+      if (document.visibilityState !== "visible") return
+      void syncCurrent()
+      void refreshQuota()
+    }
+    document.addEventListener("visibilitychange", resume)
+    window.addEventListener("focus", resume)
+    return () => {
+      document.removeEventListener("visibilitychange", resume)
+      window.removeEventListener("focus", resume)
+    }
+  }, [authed, refreshQuota, syncCurrent])
+
+  useEffect(() => {
+    if (!authed || !running) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void syncCurrent()
+    }, 8_000)
+    return () => window.clearInterval(timer)
+  }, [authed, running, syncCurrent])
 
   const syncTool = useCallback(async (assistantMessageID: string, toolID: string) => {
     const session = chatIdRef.current
@@ -466,6 +535,8 @@ export function CasualProvider({ children }: { children: ReactNode }) {
         if (next === "idle") {
           finalizeLive()
           chime()
+          void syncCurrent()
+          void refreshQuota()
           void loadChats(agentIdRef.current || "")
         } else {
           setRunningSafe(true)
@@ -483,10 +554,13 @@ export function CasualProvider({ children }: { children: ReactNode }) {
         }
         if (!liveRef.current && event.type === "session.idle") {
           setRunningSafe(false)
+          void syncCurrent()
+          void refreshQuota()
           break
         }
         finalizeLive()
         if (event.type === "session.execution.succeeded") chime()
+        void syncCurrent()
         void loadChats(agentIdRef.current || "")
         void refreshQuota()
         break

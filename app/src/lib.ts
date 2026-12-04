@@ -26,6 +26,16 @@ export function tokenCost(tokens: TokenUsage | undefined, cost: ModelInfo["cost"
   return (input + output + cacheRead + cacheWrite) / 1_000_000
 }
 
+export function formatSpeed(value: number | undefined) {
+  if (!value || !Number.isFinite(value) || value <= 0) return ""
+  return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value)} tok/s`
+}
+
+export function capitalize(value: string | undefined) {
+  if (!value) return ""
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
 export function formatDuration(start?: number, end?: number) {
   if (!start || !end || end <= start) return ""
   const ms = end - start

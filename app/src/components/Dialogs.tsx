@@ -781,11 +781,18 @@ function estimateResponse(model: ModelInfo): number {
 }
 
 export function CostSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { models, messages, activeAgent, activeChat, spend } = useCasual()
+  const { models, messages, activeAgent, activeChat, spend, refreshQuota } = useCasual()
   const [advice, setAdvice] = useState<string | null>(null)
   const [adviceModel, setAdviceModel] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+
+  useEffect(() => {
+    if (!open) return
+    void refreshQuota()
+    const timer = window.setInterval(() => void refreshQuota(), 5_000)
+    return () => window.clearInterval(timer)
+  }, [open, refreshQuota])
 
   const current = activeChat?.model || activeAgent?.model || null
   const rows = useMemo(() => {
@@ -880,6 +887,9 @@ export function CostSheet({ open, onClose }: { open: boolean; onClose: () => voi
         <>
           <span className="sheet__note">Tabela por 1M · Go pode ser $0</span>
           <span className="spacer" />
+          <button type="button" className="btn btn--ghost" onClick={() => void refreshQuota()}>
+            <RefreshCw /> Atualizar
+          </button>
           <button type="button" className="btn btn--ghost" onClick={onClose}>
             Fechar
           </button>

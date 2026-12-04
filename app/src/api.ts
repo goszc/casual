@@ -142,6 +142,11 @@ export function normalizeMessages(raw: unknown[]): Message[] {
         last.tools = [...last.tools, ...message.tools.filter((tool) => !seen.has(tool.id))]
       }
       if (message.cost) last.cost = (last.cost || 0) + message.cost
+      if (message.tokens) last.tokens = message.tokens
+      if (message.model) last.model = message.model
+      if (message.mode) last.mode = message.mode
+      if (message.completed) last.completed = message.completed
+      if (message.firstToken) last.firstToken = message.firstToken
       return
     }
     out.push(message)
@@ -179,6 +184,9 @@ export function normalizeMessages(raw: unknown[]): Message[] {
         reasoning,
         tools,
         time: (item.time as { created?: number })?.created,
+        completed: (item.time as { completed?: number })?.completed,
+        firstToken: (item.time as { firstToken?: number })?.firstToken,
+        mode: String(item.agent || item.mode || "build"),
         cost: item.cost as number | undefined,
         tokens: item.tokens as Message["tokens"],
         model: rawModel

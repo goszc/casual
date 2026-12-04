@@ -22,7 +22,18 @@ import {
 } from "./Glyphs"
 import { useCasual } from "../store"
 import { toolInputText, toolOutput } from "../api"
-import { agentTagline, clock, dayBucket, formatDuration, formatMoney, formatTokens, relativeTime, truncate } from "../lib"
+import {
+  agentTagline,
+  capitalize,
+  clock,
+  dayBucket,
+  formatDuration,
+  formatMoney,
+  formatSpeed,
+  formatTokens,
+  relativeTime,
+  truncate,
+} from "../lib"
 import type { Agent, Chat, LiveState, Message, Permission, ToolCall } from "../types"
 import { CopyButton, Markdown } from "./Markdown"
 
@@ -368,6 +379,14 @@ function AssistantTurn({
   const info = models.find((model) => model.providerID === ref?.providerID && model.modelID === ref?.modelID)
   const modelName = info?.name || ref?.modelID || ""
   const tokens = message.tokens
+  const variant = capitalize(ref?.variant)
+  const mode = capitalize(message.mode || "build")
+  const end = message.completed || (live ? Date.now() : undefined)
+  const duration = formatDuration(message.time, end)
+  const outTokens = (tokens?.output || 0) + (tokens?.reasoning || 0)
+  const streamSeconds =
+    message.completed && message.firstToken ? (message.completed - message.firstToken) / 1000 : 0
+  const speed = streamSeconds > 0.2 && outTokens > 0 ? outTokens / streamSeconds : 0
 
   return (
     <div className="turn turn--assistant">
@@ -379,20 +398,12 @@ function AssistantTurn({
       <div className="assistant">
         <div className="assistant__meta">
           <span className="assistant__name">{agent.name}</span>
-          {modelName ? <span className="assistant__model">{modelName}</span> : null}
           <span className="assistant__time">{clock(message.time)}</span>
           {live ? (
             <span className="assistant__live">
               <i aria-hidden="true" /> ao vivo
             </span>
           ) : null}
-          <span className="assistant__spacer" />
-          {tokens ? (
-            <span className="assistant__tokens">
-              {formatTokens(tokens.input)} in · {formatTokens(tokens.output)} out
-            </span>
-          ) : null}
-          {message.cost ? <span className="assistant__cost">{formatMoney(message.cost)}</span> : null}
         </div>
         <Reasoning text={message.reasoning || ""} live={live} startedAt={message.time} />
         <Ledger tools={message.tools || []} live={live} />
@@ -404,11 +415,47 @@ function AssistantTurn({
             <i />
           </div>
         ) : null}
-        {!live && message.text ? (
-          <div className="assistant__actions">
-            <CopyButton text={message.text} />
-          </div>
-        ) : null}
+        <div className={live ? "assistant__foot assistant__foot--live" : "assistant__foot"}>
+          {!live && message.text ? <CopyButton text={message.text} compact /> : null}
+          <span className="assistant__mode">{mode}</span>
+          {modelName ? (
+            <span>
+              {modelName}
+              {variant ? ` ${variant}` : ""}
+            </span>
+          ) : null}
+          {duration ? (
+            <>
+              <span className="assistant__foot-sep">·</span>
+              <span>{duration}</span>
+            </>
+          ) : null}
+          {speed ? (
+            <>
+              <span className="assistant__foot-sep">·</span>
+              <span>{formatSpeed(speed)}</span>
+            </>
+          ) : live ? (
+            <>
+              <span className="assistant__foot-sep">·</span>
+              <span>gerando…</span>
+            </>
+          ) : null}
+          {tokens ? (
+            <>
+              <span className="assistant__foot-sep">·</span>
+              <span>
+                {formatTokens(tokens.input)} in · {formatTokens(tokens.output)} out
+              </span>
+            </>
+          ) : null}
+          {message.cost ? (
+            <>
+              <span className="assistant__foot-sep">·</span>
+              <span>{formatMoney(message.cost)}</span>
+            </>
+          ) : null}
+        </div>
       </div>
     </div>
   )

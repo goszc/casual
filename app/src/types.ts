@@ -66,6 +66,9 @@ export type Message = {
   reasoning?: string
   tools: ToolCall[]
   time?: number
+  completed?: number
+  firstToken?: number
+  mode?: string
   cost?: number
   tokens?: TokenUsage
   model?: ModelRef
