@@ -177,13 +177,15 @@ export function CommandPalette({
       agent,
       run: () => void selectAgent(agent.id, { openLatest: true }),
     })),
-    ...chats.map<PaletteItem>((chat) => ({
-      kind: "chat",
-      id: `chat:${chat.id}`,
-      label: chat.title,
-      hint: relativeTime(chat.updated),
-      run: () => void openChat(chat.id),
-    })),
+    ...chats
+      .filter((chat) => !chat.archived)
+      .map<PaletteItem>((chat) => ({
+        kind: "chat",
+        id: `chat:${chat.id}`,
+        label: chat.title,
+        hint: relativeTime(chat.updated),
+        run: () => void openChat(chat.id),
+      })),
   ]
 
   const filtered = items.filter((item) => fuzzy(query, item.label + " " + (item.hint || "")))

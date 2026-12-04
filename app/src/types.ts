@@ -38,6 +38,7 @@ export type Chat = {
   cost: number
   agent: string
   model: ModelRef
+  archived?: boolean
 }
 
 export type TokenUsage = {

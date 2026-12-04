@@ -83,6 +83,16 @@ export const api = {
       }),
     rename: (id: string, title: string) =>
       request<unknown>(`/api/chats/${encodeURIComponent(id)}`, { method: "PATCH", body: { title } }),
+    archive: (id: string) =>
+      request<{ ok: true; archived: boolean }>(`/api/chats/${encodeURIComponent(id)}/archive`, {
+        method: "POST",
+        body: {},
+      }),
+    unarchive: (id: string) =>
+      request<{ ok: true; archived: boolean }>(`/api/chats/${encodeURIComponent(id)}/unarchive`, {
+        method: "POST",
+        body: {},
+      }),
     remove: (id: string) =>
       request<{ ok: true }>(`/api/chats/${encodeURIComponent(id)}`, { method: "DELETE" }),
     setModel: (id: string, model: ModelRef) =>

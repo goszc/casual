@@ -215,7 +215,7 @@ function Suggestions({
   onOpenContext: () => void
 }) {
   const { agents, selectAgent, openChat, chats } = useCasual()
-  const recent = chats.filter((chat) => chat.title.trim().toLowerCase() !== "nova conversa")
+  const recent = chats.filter((chat) => !chat.archived && chat.title.trim().toLowerCase() !== "nova conversa")
   const now = new Date()
   const greeting = now.getHours() < 12 ? "Bom dia" : now.getHours() < 18 ? "Boa tarde" : "Boa noite"
   const dateLabel = now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })

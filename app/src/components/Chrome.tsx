@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AgentGlyph,
   Check,
+  ChevronDown,
+  ChevronRight,
   Chip,
   Coins,
   Download,
   Github,
+  InboxArrowUp,
   MessageSquarePlus,
   MoonStar,
   MoreHorizontal,
@@ -26,8 +29,9 @@ import {
 } from "./Glyphs"
 import { useCasual } from "../store"
 import { cn, formatMoney, formatTokens, groupChats, relativeTime, tokenCost, truncate } from "../lib"
+import { ChatActionsMenu, type ChatMenuAnchor } from "./ChatActionsMenu"
 import { ModelMenu } from "./ModelMenu"
-import type { Theme } from "../types"
+import type { Chat, Theme } from "../types"
 
 export function Toasts() {
   const { toasts } = useCasual()
@@ -127,6 +131,83 @@ export function Login() {
   )
 }
 
+function ChatRow({
+  chat,
+  active,
+  menuOpen,
+  onOpen,
+  onMenu,
+  onRestore,
+}: {
+  chat: Chat
+  active: boolean
+  menuOpen: boolean
+  onOpen: () => void
+  onMenu: (anchor: ChatMenuAnchor) => void
+  onRestore: () => void
+}) {
+  const archived = !!chat.archived
+
+  return (
+    <div
+      className="chat-row-wrap"
+      data-chat-id={chat.id}
+      data-archived={archived || undefined}
+      data-menu-open={menuOpen || undefined}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onMenu({
+          chat,
+          x: event.clientX,
+          y: event.clientY,
+          trigger: event.target instanceof Element ? event.target.closest<HTMLElement>("button") : null,
+        })
+      }}
+    >
+      <button
+        type="button"
+        className={cn("chat-row", active && "active")}
+        onClick={onOpen}
+        aria-current={active ? "page" : undefined}
+      >
+        <span className="chat-row__title">{truncate(chat.title, 42)}</span>
+        <span className="chat-row__time">{relativeTime(chat.updated)}</span>
+      </button>
+      <span className="chat-row__tools">
+        {archived ? (
+          <button
+            type="button"
+            className="chat-row__tool"
+            aria-label={`Desarquivar ${chat.title}`}
+            title="Desarquivar"
+            onClick={(event) => {
+              event.stopPropagation()
+              onRestore()
+            }}
+          >
+            <InboxArrowUp />
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="chat-row__tool"
+          aria-label={`Ações de ${chat.title}`}
+          title="Ações"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect()
+            onMenu({ chat, x: rect.left, y: rect.bottom + 4, trigger: event.currentTarget })
+          }}
+        >
+          <MoreHorizontal />
+        </button>
+      </span>
+    </div>
+  )
+}
+
 export function Sidebar({
   open,
   onClose,
@@ -148,9 +229,26 @@ export function Sidebar({
   onOpenSettings: () => void
   onOpenPalette: () => void
 }) {
-  const { agents, chats, models, spend, quota, agentId, chatId, selectAgent, openChat, theme, setTheme, status } =
-    useCasual()
+  const {
+    agents,
+    chats,
+    models,
+    spend,
+    quota,
+    agentId,
+    chatId,
+    selectAgent,
+    openChat,
+    archiveChat,
+    toast,
+    theme,
+    setTheme,
+    status,
+  } = useCasual()
   const [query, setQuery] = useState("")
+  const [archivedOpen, setArchivedOpen] = useState(false)
+  const [menu, setMenu] = useState<ChatMenuAnchor | null>(null)
+  const archivedToggle = useRef<HTMLButtonElement>(null)
 
   const detail = spend?.output
   const go = quota?.data?.go
@@ -163,7 +261,37 @@ export function Sidebar({
   const hasGo = Boolean(detail?.ok || go)
 
   const filtered = useMemo(() => chats.filter((chat) => !query || chat.title.toLowerCase().includes(query.toLowerCase())), [chats, query])
-  const groups = useMemo(() => groupChats(filtered), [filtered])
+  const recent = useMemo(() => filtered.filter((chat) => !chat.archived), [filtered])
+  const archived = useMemo(() => filtered.filter((chat) => chat.archived), [filtered])
+  const groups = useMemo(() => groupChats(recent), [recent])
+
+  const closeMenu = useCallback(
+    (restoreFocus = false) => {
+      const trigger = menu?.trigger
+      setMenu(null)
+      if (restoreFocus) {
+        window.requestAnimationFrame(() => trigger?.focus({ preventScroll: true }))
+      }
+    },
+    [menu],
+  )
+
+  const restoreChat = useCallback(
+    (chat: Chat) => {
+      void archiveChat(chat.id, false)
+        .then(() => {
+          toast("Conversa desarquivada", "success")
+          window.requestAnimationFrame(() => {
+            const row = [...document.querySelectorAll<HTMLElement>(".chat-row-wrap[data-chat-id]")].find(
+              (item) => item.dataset.chatId === chat.id,
+            )
+            row?.querySelector<HTMLElement>(".chat-row")?.focus({ preventScroll: true })
+          })
+        })
+        .catch((error) => toast(error instanceof Error ? error.message : String(error), "error"))
+    },
+    [archiveChat, toast],
+  )
 
   const cycleTheme = () => {
     const order: Theme[] = ["paper", "ink", "amethyst"]
@@ -260,30 +388,66 @@ export function Sidebar({
                 <Search />
               </button>
             </div>
-            {groups.length === 0 ? (
+            {groups.length === 0 && archived.length === 0 ? (
               <p className="side-empty">{query ? "Nada encontrado." : "Nada por aqui. Comece uma conversa."}</p>
             ) : (
-              groups.map(([label, list]) => (
-                <div key={label} className="chat-group">
-                  <div className="chat-group__label">{label}</div>
-                  <div className="chat-rows">
-                    {list.map((chat) => (
-                      <button
-                        key={chat.id}
-                        type="button"
-                        className={cn("chat-row", chat.id === chatId && "active")}
-                        onClick={() => {
-                          void openChat(chat.id)
-                          onClose()
-                        }}
-                      >
-                        <span className="chat-row__title">{truncate(chat.title, 42)}</span>
-                        <span className="chat-row__time">{relativeTime(chat.updated)}</span>
-                      </button>
-                    ))}
+              <>
+                {groups.map(([label, list]) => (
+                  <div key={label} className="chat-group">
+                    <div className="chat-group__label">{label}</div>
+                    <div className="chat-rows">
+                      {list.map((chat) => (
+                        <ChatRow
+                          key={chat.id}
+                          chat={chat}
+                          active={chat.id === chatId}
+                          menuOpen={menu?.chat.id === chat.id}
+                          onOpen={() => {
+                            void openChat(chat.id)
+                            onClose()
+                          }}
+                          onMenu={setMenu}
+                          onRestore={() => restoreChat(chat)}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))
+                ))}
+                {archived.length > 0 ? (
+                  <div className="chat-group chat-group--archived">
+                    <button
+                      ref={archivedToggle}
+                      type="button"
+                      className="chat-group__toggle"
+                      onClick={() => setArchivedOpen((value) => !value)}
+                      aria-expanded={archivedOpen}
+                      aria-controls="archived-chat-list"
+                    >
+                      {archivedOpen ? <ChevronDown /> : <ChevronRight />}
+                      <span>Arquivadas</span>
+                      <span className="chat-group__count">{archived.length}</span>
+                    </button>
+                    {archivedOpen ? (
+                      <div className="chat-rows" id="archived-chat-list">
+                        {archived.map((chat) => (
+                          <ChatRow
+                            key={chat.id}
+                            chat={chat}
+                            active={chat.id === chatId}
+                            menuOpen={menu?.chat.id === chat.id}
+                            onOpen={() => {
+                              void openChat(chat.id)
+                              onClose()
+                            }}
+                            onMenu={setMenu}
+                            onRestore={() => restoreChat(chat)}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
             )}
           </section>
         </div>
@@ -336,6 +500,18 @@ export function Sidebar({
             <span>{theme === "paper" ? "Tema escuro" : theme === "ink" ? "Tema ametista" : "Tema papel"}</span>
           </button>
         </div>
+
+        {menu ? (
+          <ChatActionsMenu
+            key={`${menu.chat.id}:${menu.x}:${menu.y}`}
+            anchor={menu}
+            onClose={closeMenu}
+            onArchived={() => {
+              setArchivedOpen(true)
+              window.requestAnimationFrame(() => archivedToggle.current?.focus({ preventScroll: true }))
+            }}
+          />
+        ) : null}
       </aside>
     </>
   )
