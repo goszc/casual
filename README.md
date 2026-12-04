@@ -191,7 +191,11 @@ O MCP é remoto com OAuth 2.1 + PKCE. Configure uma vez no OpenCode:
   "servers": {
     "real-oficial": {
       "type": "remote",
-      "url": "https://api.realoficial.com.br/mcp"
+      "url": "https://api.realoficial.com.br/mcp",
+      "oauth": {
+        "redirect_uri": "http://127.0.0.1:19876/callback",
+        "callback_port": 19876
+      }
     }
   }
 }

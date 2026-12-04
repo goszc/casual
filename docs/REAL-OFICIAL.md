@@ -49,7 +49,11 @@ O Casual roda em cima do OpenCode, então o MCP é configurado uma vez no OpenCo
     "servers": {
       "real-oficial": {
         "type": "remote",
-        "url": "https://api.realoficial.com.br/mcp"
+        "url": "https://api.realoficial.com.br/mcp",
+        "oauth": {
+          "redirect_uri": "http://127.0.0.1:19876/callback",
+          "callback_port": 19876
+        }
       }
     }
   }
@@ -62,6 +66,10 @@ configuração sozinho.
 Na primeira vez, o servidor aparece como `needs authentication`. Abra o OpenCode, rode
 `/mcps`, selecione **real-oficial** e conclua o login no navegador. A conexão fica salva;
 não precisa repetir.
+
+O bloco `oauth` é necessário: o Real Oficial não aceita o CIMD do OpenCode e devolve
+`invalid_client`. Fixar `redirect_uri`/`callback_port` força o registro dinâmico (DCR),
+que funciona. Se o login abrir com `client_id=https://opencode.ai/...`, falta esse bloco.
 
 > O Real Oficial ainda não oferece token de API por app. Por isso o login é OAuth no
 > cliente que suporta MCP — o Casual usa o OpenCode como cliente.
