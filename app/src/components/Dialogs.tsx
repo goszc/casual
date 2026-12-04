@@ -25,6 +25,7 @@ import {
   UserRound,
   Volume2,
   Wifi,
+  X,
 } from "./Glyphs"
 import { useCasual } from "../store"
 import { cn, formatMoney, formatTokens, fuzzy, relativeTime, tokenCost } from "../lib"
@@ -69,7 +70,7 @@ function Modal({
         <div className="modal__head">
           <h2 className="modal__title">{title}</h2>
           <button className="icon-btn icon-btn--sm modal__close" type="button" onClick={onClose} aria-label="Fechar">
-            <Plus style={{ transform: "rotate(45deg)" }} />
+            <X />
           </button>
         </div>
         <div className="modal__body">{children}</div>
@@ -101,7 +102,7 @@ function Sheet({
         <div className="sheet__head">
           <h2 className="sheet__title">{title}</h2>
           <button className="icon-btn icon-btn--sm" type="button" onClick={onClose} aria-label="Fechar" style={{ marginLeft: "auto" }}>
-            <Plus style={{ transform: "rotate(45deg)" }} />
+            <X />
           </button>
         </div>
         <div className="sheet__body">{children}</div>
@@ -758,7 +759,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
 
       <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
         <button type="button" className="btn btn--ghost" onClick={() => void boot()}>
-          <Sparkles /> Recarregar
+          <RefreshCw /> Recarregar
         </button>
         <button type="button" className="btn btn--ghost btn--danger" onClick={() => void logout()}>
           <LogOut /> Sair

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Sparkles, WifiOff } from "./components/Glyphs"
+import { RefreshCw, Sparkles, WifiOff } from "./components/Glyphs"
 import { useCasual } from "./store"
 import { Login, Sidebar, StatusBar, Toasts, Topbar } from "./components/Chrome"
 import { Thread } from "./components/Thread"
@@ -103,7 +103,7 @@ export default function App() {
             O servidor do Casual está em <code>localhost:8787</code> e espera o OpenCode em <code>127.0.0.1:28894</code>.
           </p>
           <button type="button" className="btn btn--primary" onClick={() => void boot()}>
-            <Sparkles /> Tentar de novo
+            <RefreshCw /> Tentar de novo
           </button>
         </div>
       </div>
@@ -124,15 +124,13 @@ export default function App() {
         onEditAgent={(id) => setAgentDialog({ open: true, id })}
         onOpenContext={() => setContextOpen(true)}
         onOpenCosts={() => setCostOpen(true)}
+        onOpenGithub={() => setGithubOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenPalette={() => setPaletteOpen(true)}
       />
       <main className="main">
         <Topbar
           onMenu={() => setSidebarOpen(true)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenCosts={() => setCostOpen(true)}
-          onOpenGithub={() => setGithubOpen(true)}
           railOpen={railOpen}
           onToggleRail={toggleRail}
         />

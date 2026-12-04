@@ -52,3 +52,26 @@ quem quiser migrar para o preset oficial (`vite build`) no futuro.
 - O plano (Go, Go Plus, Go Teams) é detectado comparando o gasto do período com
   os limites do modelo. Para fixar, use `options.plan` no config:
   `{ "package": "./opencode-go-usage", "options": { "plan": "go-plus" } }`.
+
+## Alertas de cota
+
+Quando a janela de **5h**, **7d** ou **30d** cruza **70%**, **90%** ou **100%**,
+o plugin mostra um toast e manda uma notificação do sistema (com som). Cada
+alerta dispara uma vez por janela: a chave inclui o `resetsAt`, então quando a
+cota reseta ele pode avisar de novo. O histórico fica no `localStorage`, para
+não repetir o aviso a cada reload da janela.
+
+Limiares e intervalo configuráveis no `opencode.json`:
+
+```jsonc
+{
+  "plugins": [
+    { "package": "./opencode-go-usage", "options": { "alertAt": [60, 85, 100], "refreshSeconds": 30 } }
+  ]
+}
+```
+
+- `alertAt` aceita qualquer lista de porcentagens; o padrão é `[70, 90, 100]`.
+- `refreshSeconds` é o intervalo de atualização (mínimo 10).
+- Em 100% o toast/notificação usam a variante de erro; abaixo disso, a normal.
+

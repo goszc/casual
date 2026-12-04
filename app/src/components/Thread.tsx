@@ -261,9 +261,15 @@ function Suggestions({
         {ideas.map((idea) => {
           const Icon = idea.icon
           return (
-            <button key={idea.title} type="button" className="suggestion" onClick={() => onPick(idea.detail)}>
+            <button
+              key={idea.title}
+              type="button"
+              className="suggestion"
+              onClick={() => onPick(idea.detail)}
+              data-kubai-trigger
+            >
               <span className="suggestion__icon" aria-hidden="true">
-                <Icon />
+                <Icon variant="line-duo" strokeWidth={1.9} />
               </span>
               <span className="suggestion__text">
                 <strong>{idea.title}</strong>
@@ -305,6 +311,7 @@ function Suggestions({
                     type="button"
                     className="recent-row"
                     onClick={() => void selectAgent(item.id, { openLatest: true })}
+                    data-kubai-trigger
                   >
                     <span className="avatar" style={{ ["--agent-color" as string]: item.color }} aria-hidden="true">
                       <AgentGlyph id={item.id} emoji={item.emoji} />

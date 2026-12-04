@@ -122,10 +122,76 @@ async function refresh(model) {
         dollars: payload.dollars,
         limits: payload.limits,
       })
+      checkAlerts(ctxRef, payload)
     }
   } catch {
     // keep the last known values
   }
+}
+
+const ALERT_KEY = "opencode-go-usage.alerted"
+let alerted = null
+
+function alertStore() {
+  if (alerted) return alerted
+  try {
+    alerted = new Set(JSON.parse(localStorage.getItem(ALERT_KEY) || "[]"))
+  } catch {
+    alerted = new Set()
+  }
+  return alerted
+}
+
+function saveAlerts() {
+  try {
+    localStorage.setItem(ALERT_KEY, JSON.stringify([...alertStore()].slice(-200)))
+  } catch {
+    // no storage, no persistence
+  }
+}
+
+function alertThresholds(ctx) {
+  const value = ctx && ctx.options && ctx.options.alertAt
+  const list = Array.isArray(value)
+    ? value.map(Number).filter((number) => Number.isFinite(number) && number > 0)
+    : [70, 90, 100]
+  return list.length ? [...new Set(list)].sort((a, b) => a - b) : [70, 90, 100]
+}
+
+function checkAlerts(ctx, payload) {
+  const meters = [
+    ["rolling", payload.rolling],
+    ["weekly", payload.weekly],
+    ["monthly", payload.monthly],
+  ]
+  const store = alertStore()
+  let changed = false
+
+  for (const [name, meter] of meters) {
+    if (!meter) continue
+    const percent = clamp(meter.percent)
+    const resetsAt = String(meter.resetsAt || "")
+    for (const threshold of alertThresholds(ctx)) {
+      if (percent < threshold) continue
+      const key = `${name}:${threshold}:${resetsAt}`
+      if (store.has(key)) continue
+      store.add(key)
+      changed = true
+
+      const variant = threshold >= 100 ? "error" : "default"
+      const title = threshold >= 100 ? ctx.t("alert.full") : ctx.t("alert.title")
+      const description = `${ctx.t("alert." + name)} em ${percent}% · ${ctx.t("alert.resets")} ${reset(resetsAt)}`
+      ctx.toast.show({ variant, title, description, duration: 8000 })
+      void ctx.attention.notify({
+        title,
+        message: `${title} — ${description}`,
+        variant,
+        id: `go-usage:${key}`,
+      })
+    }
+  }
+
+  if (changed) saveAlerts()
 }
 
 function detail(iso, limit) {
@@ -134,8 +200,24 @@ function detail(iso, limit) {
 
 const definition = gui.Plugin.define({
   i18n: {
-    en: { command: "OpenCode Go: show quota" },
-    pt: { command: "OpenCode Go: ver cota" },
+    en: {
+      command: "OpenCode Go: show quota",
+      "alert.title": "OpenCode Go quota",
+      "alert.full": "OpenCode Go quota is full",
+      "alert.resets": "resets",
+      "alert.rolling": "5 hours",
+      "alert.weekly": "Week",
+      "alert.monthly": "Month",
+    },
+    pt: {
+      command: "OpenCode Go: ver cota",
+      "alert.title": "Cota do OpenCode Go",
+      "alert.full": "Cota do OpenCode Go esgotada",
+      "alert.resets": "reseta",
+      "alert.rolling": "5 horas",
+      "alert.weekly": "Semana",
+      "alert.monthly": "Mês",
+    },
   },
   setup(ctx) {
     ctxRef = ctx
@@ -143,7 +225,8 @@ const definition = gui.Plugin.define({
     if (!started) {
       started = true
       void refresh()
-      timer = setInterval(() => void refresh(), 30_000)
+      const seconds = Math.max(10, Number(ctx.options && ctx.options.refreshSeconds) || 30)
+      timer = setInterval(() => void refresh(), seconds * 1000)
     }
 
     ctx.add(gui.ComposerPill, {

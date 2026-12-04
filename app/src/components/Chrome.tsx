@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import {
   AgentGlyph,
   Check,
+  Chip,
   Coins,
   Download,
   Github,
@@ -133,6 +134,7 @@ export function Sidebar({
   onEditAgent,
   onOpenContext,
   onOpenCosts,
+  onOpenGithub,
   onOpenSettings,
   onOpenPalette,
 }: {
@@ -142,6 +144,7 @@ export function Sidebar({
   onEditAgent: (id: string | null) => void
   onOpenContext: () => void
   onOpenCosts: () => void
+  onOpenGithub: () => void
   onOpenSettings: () => void
   onOpenPalette: () => void
 }) {
@@ -185,7 +188,7 @@ export function Sidebar({
           </button>
         </div>
 
-        <button className="new-chat" type="button" onClick={onNewChat}>
+        <button className="new-chat" type="button" onClick={onNewChat} data-kubai-trigger>
           <MessageSquarePlus />
           <span>Novo chat</span>
           <kbd>{/Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
@@ -217,6 +220,7 @@ export function Sidebar({
                     className="agent-card__select"
                     onClick={() => void selectAgent(agent.id, { openLatest: true })}
                     aria-pressed={agent.id === agentId}
+                    data-kubai-trigger
                   >
                     <span className="avatar" style={{ ["--agent-color" as string]: agent.color }} aria-hidden="true">
                       <AgentGlyph id={agent.id} emoji={agent.emoji} />
@@ -315,6 +319,14 @@ export function Sidebar({
             <Globe2 />
             <span>Contexto global</span>
           </button>
+          <button className="side-action" type="button" onClick={onOpenCosts}>
+            <Coins />
+            <span>Custos</span>
+          </button>
+          <button className="side-action" type="button" onClick={onOpenGithub}>
+            <Github />
+            <span>GitHub</span>
+          </button>
           <button className="side-action" type="button" onClick={onOpenSettings}>
             <Settings />
             <span>Ajustes</span>
@@ -369,16 +381,10 @@ function QuotaChip() {
 
 export function Topbar({
   onMenu,
-  onOpenSettings,
-  onOpenCosts,
-  onOpenGithub,
   railOpen,
   onToggleRail,
 }: {
   onMenu: () => void
-  onOpenSettings: () => void
-  onOpenCosts: () => void
-  onOpenGithub: () => void
   railOpen: boolean
   onToggleRail: () => void
 }) {
@@ -473,7 +479,7 @@ export function Topbar({
               aria-haspopup="dialog"
               aria-expanded={modelsOpen}
             >
-              <Sparkles />
+              <Chip />
               <span className="model-btn__name">{modelName}</span>
               {model.variant ? <span className="model-btn__variant">{model.variant}</span> : null}
             </button>
@@ -542,16 +548,7 @@ export function Topbar({
           aria-label={railOpen ? "Fechar painel da sessão" : "Abrir painel da sessão"}
           aria-pressed={railOpen}
         >
-          <PanelRight />
-        </button>
-        <button className="icon-btn icon-btn--sm desktop-only" type="button" onClick={onOpenCosts} aria-label="Custos">
-          <Coins />
-        </button>
-        <button className="icon-btn icon-btn--sm desktop-only" type="button" onClick={onOpenGithub} aria-label="GitHub">
-          <Github />
-        </button>
-        <button className="icon-btn icon-btn--sm desktop-only" type="button" onClick={onOpenSettings} aria-label="Ajustes">
-          <Settings />
+          <PanelRight variant="outline" />
         </button>
         <button
           className="icon-btn icon-btn--sm theme-toggle"

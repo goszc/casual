@@ -13,6 +13,7 @@
     "@fontsource-variable/newsreader": "^5.3.0",
     "clsx": "^2.1.1",
     "highlight.js": "^11.11.1",
+    "kubai-icons-react": "^0.21.1",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

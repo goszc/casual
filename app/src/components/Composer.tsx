@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react"
-import { ArrowUp, Bot, Mic, Paperclip, Square, X } from "./Glyphs"
+import { ArrowUp, Chip, Mic, Paperclip, Square, X } from "./Glyphs"
 import { useCasual, type AttachmentInput } from "../store"
 import { cn, formatMoney, formatTokens } from "../lib"
 import { ModelMenu } from "./ModelMenu"
@@ -319,7 +319,7 @@ export function Composer({ seed }: { seed: { text: string; id: number } | null }
                 aria-expanded={modelsOpen}
                 onClick={() => setModelsOpen((value) => !value)}
               >
-                <Bot />
+                <Chip />
                 <span className="model-btn__name">{modelName}</span>
                 {model?.variant ? <span className="model-btn__variant">{model.variant}</span> : null}
               </button>

@@ -40,8 +40,10 @@ function filePaths(tools: ToolCall[]) {
   for (const tool of tools) {
     const input = tool.input as Record<string, unknown> | undefined
     if (!input) continue
-    const path = input.filePath || input.path
-    if (typeof path === "string" && path.trim()) found.add(path)
+    const name = tool.name.toLowerCase()
+    const mutates = /(write|edit|patch|create|delete|move|copy|rename|upload)/.test(name)
+    const path = typeof input.filePath === "string" && input.filePath ? input.filePath : mutates && typeof input.path === "string" ? input.path : ""
+    if (path.trim()) found.add(path)
   }
   return [...found]
 }

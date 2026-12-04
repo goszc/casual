@@ -14,7 +14,7 @@
 - **Permissões inline**: leitura liberada; escrita, shell e acesso externo pedem aprovação com o recurso exato.
 - **Modelo e variante por conversa** (ex.: DeepSeek `low/high/max`).
 - **Painel da sessão** com agente, pasta, modelo, preço por 1M, contexto, números da conversa e arquivos tocados.
-- **Ícones autorais** em SVG (61 glifos), abertura editorial e barra de status — sem biblioteca genérica.
+- **Ícones Kubai line** (dois tons, animação no hover) e marca autoral em SVG — sem cara de Lucide.
 - **Cota e dólares do OpenCode Go** no topo, e **custos por modelo** (input/output/cache) com conta real de tokens.
 - **Anexos** (imagem, texto, PDF etc.) com menção `@arquivo`; o arquivo é salvo na pasta do agente.
 - **Ditado por voz** em pt-BR, fila enquanto a agente trabalha, busca, command palette (`Ctrl+K`), exportar `.md`, temas Papel/Tinta/Ametista, mobile.
@@ -165,10 +165,10 @@ O servidor precisa estar rodando (`node server.mjs`) para o proxy.
 O Casual usa a direção **Marginalia**: prosa em Newsreader, interface em Instrument Sans e
 números em monoespaçada. Três temas: Papel, Tinta e Ametista.
 
-- [`docs/ICONS.md`](docs/ICONS.md) — spec do conjunto autoral de ícones.
-- [`docs/icons.html`](docs/icons.html) — preview dos 61 glifos em 16/32/48 px.
+- [`docs/ICONS.md`](docs/ICONS.md) — por que Kubai line, como os tons são derivados,
+  onde fica a marca autoral e como usar o wrapper.
 
-![Ícones autorais do Casual](docs/icons-preview.jpg)
+![Conversa com o painel de sessão](docs/preview-chat.jpg)
 
 Referências estudadas para a UI: Linear, Vercel, Claude, ChatGPT, Perplexity, Raycast,
 LobeHub, Notion, Warp e Amie — mais os comentários do r/LocalLLaMA sobre cansaço de UI
