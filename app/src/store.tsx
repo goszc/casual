@@ -92,6 +92,7 @@ interface Store {
   stop: () => Promise<void>
   setModel: (model: ModelRef) => Promise<void>
   renameChat: (id: string, title: string) => Promise<void>
+  archiveChat: (id: string, archived: boolean) => Promise<void>
   deleteChat: (id: string) => Promise<void>
   replyPermission: (permission: Permission, decision: "once" | "always" | "reject") => Promise<void>
   createAgent: (input: AgentInput) => Promise<Agent>
@@ -353,12 +354,14 @@ export function CasualProvider({ children }: { children: ReactNode }) {
       if (preferred) {
         const list = await loadChats(preferred.id)
         void refreshQuota()
-        if (list.length > 0) {
-          setChatId(list[0].id)
-          chatIdRef.current = list[0].id
+        // Archived chats stay listed, but must not become the default recent chat.
+        const latest = list.find((chat) => !chat.archived)
+        if (latest) {
+          setChatId(latest.id)
+          chatIdRef.current = latest.id
           setLoadingChat(true)
           try {
-            const history = await api.chats.messages(list[0].id)
+            const history = await api.chats.messages(latest.id)
             setMessages(normalizeMessages(history.data || []))
           } finally {
             setLoadingChat(false)
@@ -685,9 +688,12 @@ export function CasualProvider({ children }: { children: ReactNode }) {
         setLoadingChat(false)
         return
       }
-      if (options?.openLatest && list[0]) {
-        await openChatInternal(list[0].id)
-        return
+      if (options?.openLatest) {
+        const latest = list.find((chat) => !chat.archived)
+        if (latest) {
+          await openChatInternal(latest.id)
+          return
+        }
       }
       if (chatIdRef.current && !list.some((chat) => chat.id === chatIdRef.current)) {
         setChatId(null)
@@ -814,6 +820,11 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  const archiveChat = useCallback(async (id: string, archived: boolean) => {
+    const data = archived ? await api.chats.archive(id) : await api.chats.unarchive(id)
+    setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, archived: data.archived } : chat)))
+  }, [])
+
   const deleteChat = useCallback(
     async (id: string) => {
       await api.chats.remove(id)
@@ -925,6 +936,7 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     stop,
     setModel,
     renameChat,
+    archiveChat,
     deleteChat,
     replyPermission,
     createAgent,

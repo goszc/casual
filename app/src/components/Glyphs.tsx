@@ -1,6 +1,7 @@
 import type { KubaiIconComponent, KubaiIconProps } from "kubai-icons-react/line"
 import {
   Activity as KActivity,
+  Archive as KArchive,
   ArrowDown as KArrowDown,
   ArrowRight as KArrowRight,
   ArrowUp as KArrowUp,
@@ -26,6 +27,7 @@ import {
   Globe as KGlobe,
   GraduationCap as KGraduationCap,
   Image as KImage,
+  InboxArrowUp as KInboxArrowUp,
   ListTree as KListTree,
   LogOut as KLogOut,
   Menu as KMenu,
@@ -125,6 +127,7 @@ export function X({ size = 18, ...props }: IconProps) {
 
 export const Activity = make(KActivity)
 export const AlertTriangle = make(KTriangleAlert)
+export const Archive = make(KArchive)
 export const ArrowDown = make(KArrowDown)
 export const ArrowRight = make(KArrowRight)
 export const ArrowUp = make(KArrowUp)
@@ -148,6 +151,7 @@ export const Github = make(KGitBranch)
 export const Globe2 = make(KGlobe)
 export const GraduationCap = make(KGraduationCap)
 export const ImageIcon = make(KImage)
+export const InboxArrowUp = make(KInboxArrowUp)
 export const VideoIcon = make(KVideo)
 export const Wand = make(KWand)
 export const ListTree = make(KListTree)

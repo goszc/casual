@@ -516,6 +516,23 @@ function chatModel(model, fallback) {
   }
 }
 
+const ARCHIVED_FILE = path.join(DATA, "archived.json")
+const archivedData = readJSON(ARCHIVED_FILE, [])
+const archivedSet = new Set(
+  Array.isArray(archivedData) ? archivedData.filter((id) => typeof id === "string") : [],
+)
+
+function saveArchivedChats() {
+  writeJSON(ARCHIVED_FILE, [...archivedSet])
+}
+
+function setChatArchived(sessionID, archived) {
+  if (archived) archivedSet.add(sessionID)
+  else archivedSet.delete(sessionID)
+  saveArchivedChats()
+  return archived
+}
+
 async function listChats(agent) {
   const directory = path.resolve(agentDir(agent))
   const data = await oc(
@@ -534,6 +551,7 @@ async function listChats(agent) {
     cost: session.cost || 0,
     agent: agent.id,
     model: chatModel(session.model, agent.model),
+    archived: archivedSet.has(session.id),
   }))
 }
 
@@ -1175,11 +1193,14 @@ const server = http.createServer(async (req, res) => {
             cost: 0,
             agent: agent.id,
             model: chatModel(session.model, agent.model),
+            archived: false,
           },
         })
       }
 
-      const chatMatch = pathname.match(/^\/api\/chats\/([^/]+)(?:\/(messages|prompt|permission|model|interrupt))?$/)
+      const chatMatch = pathname.match(
+        /^\/api\/chats\/([^/]+)(?:\/(messages|prompt|permission|model|interrupt|archive|unarchive))?$/,
+      )
       const messageMatch = pathname.match(/^\/api\/chats\/([^/]+)\/message\/([^/]+)$/)
       if (messageMatch && req.method === "GET") {
         const sessionID = decodeURIComponent(messageMatch[1])
@@ -1194,6 +1215,11 @@ const server = http.createServer(async (req, res) => {
         const sessionID = decodeURIComponent(chatMatch[1])
         const action = chatMatch[2]
         const owner = await assertChatAccess(sessionID)
+
+        if ((action === "archive" || action === "unarchive") && req.method === "POST") {
+          const archived = setChatArchived(sessionID, action === "archive")
+          return json(res, 200, { ok: true, archived })
+        }
 
         if (!action && req.method === "GET") {
           const data = await oc("GET", "/api/session/" + encodeURIComponent(sessionID))
@@ -1211,6 +1237,7 @@ const server = http.createServer(async (req, res) => {
         if (!action && req.method === "DELETE") {
           await oc("DELETE", "/api/session/" + encodeURIComponent(sessionID))
           sessionAgentCache.delete(sessionID)
+          if (archivedSet.delete(sessionID)) saveArchivedChats()
           return json(res, 200, { ok: true })
         }
 
