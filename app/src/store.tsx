@@ -167,6 +167,7 @@ export function CasualProvider({ children }: { children: ReactNode }) {
   const flushRef = useRef<number | undefined>(undefined)
   const audioRef = useRef<AudioContext | null>(null)
   const toastId = useRef(0)
+  const memorySyncRef = useRef("")
 
   const toast = useCallback((message: string, kind: Toast["kind"] = "info") => {
     const id = ++toastId.current
@@ -297,6 +298,31 @@ export function CasualProvider({ children }: { children: ReactNode }) {
         if (liveRef.current) {
           liveRef.current = null
           setLive(null)
+        }
+
+        // Sessão ociosa: guarda o último par pergunta/resposta na memória de
+        // longo prazo. O ref evita repetir a chamada a cada sync.
+        let lastUser = -1
+        let lastAssistant = -1
+        for (let index = 0; index < server.length; index += 1) {
+          if (server[index].role === "user") lastUser = index
+          else if (server[index].role === "assistant") lastAssistant = index
+        }
+        const agentID = agentIdRef.current
+        if (agentID && lastUser >= 0 && lastAssistant > lastUser) {
+          const key = `${id}:${server[lastAssistant].id}`
+          if (memorySyncRef.current !== key) {
+            memorySyncRef.current = key
+            void api.memory
+              .ingest(agentID, {
+                sessionID: id,
+                userText: server[lastUser].text,
+                assistantText: server[lastAssistant].text,
+              })
+              .catch(() => {
+                if (memorySyncRef.current === key) memorySyncRef.current = ""
+              })
+          }
         }
       }
     } catch {

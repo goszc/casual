@@ -7,6 +7,7 @@ import crypto from "node:crypto"
 import { spawn, execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { fileURLToPath } from "node:url"
+import { memory } from "./memory.mjs"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PUBLIC = path.join(HERE, "public")
@@ -1082,6 +1083,48 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
+      // ----- long-term memory -----
+      const memoryMatch = pathname.match(/^\/api\/memory\/([^/]+)(\/ingest)?$/)
+      if (memoryMatch) {
+        const agent = findAgent(decodeURIComponent(memoryMatch[1]))
+        if (!agent) return fail(res, 404, "Agente não encontrado")
+
+        if (memoryMatch[2] === "/ingest") {
+          if (req.method !== "POST") return fail(res, 405, "Use POST")
+          const input = await body(req, 500_000)
+          const sessionID = String(input.sessionID || "").trim()
+          if (!sessionID) return fail(res, 400, "sessionID é obrigatório")
+          const owner = await siteChatAgent(sessionID)
+          if (!owner) return fail(res, 403, "Sessão fora dos agentes do Casual")
+          if (owner.id !== agent.id) return fail(res, 403, "Sessão não pertence a este agente")
+          if (!String(input.userText || "").trim() && !String(input.assistantText || "").trim()) {
+            return fail(res, 400, "Nada para guardar")
+          }
+          const result = memory.ingest(agent.id, {
+            sessionID,
+            userText: input.userText,
+            assistantText: input.assistantText,
+            tags: input.tags,
+            facts: !!input.facts,
+          })
+          return json(res, 200, { ok: true, ...result })
+        }
+
+        if (req.method !== "GET") return fail(res, 405, "Use GET")
+        const query = url.searchParams.get("query") || ""
+        const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 20, 1), 100)
+        try {
+          return json(res, 200, {
+            agent: agent.id,
+            summary: memory.summary(agent.id),
+            stats: memory.stats(agent.id),
+            entries: memory.list(agent.id, { query, limit }),
+          })
+        } catch (error) {
+          return fail(res, error.status || 500, error.message)
+        }
+      }
+
       // ----- chats -----
       if (pathname === "/api/chats" && req.method === "GET") {
         const agent = findAgent(url.searchParams.get("agent"))
@@ -1147,7 +1190,7 @@ const server = http.createServer(async (req, res) => {
       if (chatMatch) {
         const sessionID = decodeURIComponent(chatMatch[1])
         const action = chatMatch[2]
-        await assertChatAccess(sessionID)
+        const owner = await assertChatAccess(sessionID)
 
         if (!action && req.method === "GET") {
           const data = await oc("GET", "/api/session/" + encodeURIComponent(sessionID))
@@ -1184,7 +1227,17 @@ const server = http.createServer(async (req, res) => {
 
         if (action === "prompt" && req.method === "POST") {
           const input = await body(req, 24_000_000)
-          const payload = { text: String(input.text || "") }
+          const text = String(input.text || "")
+          let promptText = text
+          if (text.trim()) {
+            try {
+              const page = memory.format(owner.id, text, { limit: 8, maxChars: 4000 })
+              if (page) promptText = page + "\n\n" + text
+            } catch (error) {
+              console.error("[casual] memória:", error.message)
+            }
+          }
+          const payload = { text: promptText }
           if (Array.isArray(input.files) && input.files.length) {
             payload.files = await materializeFiles(sessionID, input.files)
           }

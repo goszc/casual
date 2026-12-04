@@ -3,6 +3,7 @@ import type {
   Bootstrap,
   Chat,
   EventEnvelope,
+  MemoryPage,
   Message,
   ModelRef,
   Permission,
@@ -65,6 +66,22 @@ export const api = {
       request<{ ok: true }>(`/api/agents/${encodeURIComponent(id)}`, { method: "DELETE" }),
   },
 
+  memory: {
+    ingest: (
+      agent: string,
+      input: { sessionID: string; userText: string; assistantText: string; tags?: string[]; facts?: boolean },
+    ) =>
+      request<{ ok: true; agent: string; added: number; duplicates: number; entries: number }>(
+        `/api/memory/${encodeURIComponent(agent)}/ingest`,
+        { method: "POST", body: input },
+      ),
+    list: (agent: string, query = "", limit = 20) => {
+      const params = new URLSearchParams({ limit: String(limit) })
+      if (query.trim()) params.set("query", query)
+      return request<MemoryPage>(`/api/memory/${encodeURIComponent(agent)}?${params.toString()}`)
+    },
+  },
+
   chats: {
     list: (agent: string) =>
       request<{ chats: Chat[] }>(`/api/chats?agent=${encodeURIComponent(agent)}`),
@@ -101,6 +118,22 @@ export const api = {
 }
 
 // ---------- message normalization ----------
+
+const MEMORY_HEADER = "## Memória relevante (recuperada)"
+const MEMORY_FOOTER = "<!-- fim da memória -->"
+
+// O servidor injeta memória no texto enviado ao OpenCode. Ela não deve
+// reaparecer como se o usuário tivesse digitado tudo aquilo.
+export function stripMemoryBlock(value: string): string {
+  const text = String(value || "")
+  const start = text.indexOf(MEMORY_HEADER)
+  if (start < 0) return text
+  const end = text.indexOf(MEMORY_FOOTER, start)
+  if (end < 0) return text.slice(0, start).trim()
+  return (text.slice(0, start) + text.slice(end + MEMORY_FOOTER.length))
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+}
 
 function stringify(value: unknown): string {
   if (value === undefined || value === null) return ""
@@ -158,7 +191,7 @@ export function normalizeMessages(raw: unknown[]): Message[] {
       out.push({
         id: String(item.id),
         role: "user",
-        text: String(item.text || (item.payload as { text?: string })?.text || ""),
+        text: stripMemoryBlock(String(item.text || (item.payload as { text?: string })?.text || "")),
         tools: [],
         time: (item.time as { created?: number })?.created,
       })
