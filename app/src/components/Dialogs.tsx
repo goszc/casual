@@ -141,7 +141,8 @@ export function CommandPalette({
   onOpenMedia: () => void
   onEditAgent: (id: string | null) => void
 }) {
-  const { agents, chats, selectAgent, openChat, setTheme, theme, activeAgent } = useCasual()
+  const { agents, chats, plainChats, selectAgent, openChat, openPlainChat, setTheme, theme, activeAgent } =
+    useCasual()
   const [query, setQuery] = useState("")
   const [index, setIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -180,14 +181,16 @@ export function CommandPalette({
 
   const items: PaletteItem[] = [
     ...actions,
-    ...agents.map<PaletteItem>((agent) => ({
-      kind: "agent",
-      id: `agent:${agent.id}`,
-      label: agent.name,
-      hint: agent.id === activeAgent?.id ? "atual" : agent.model?.modelID,
-      agent,
-      run: () => void selectAgent(agent.id, { openLatest: true }),
-    })),
+    ...agents
+      .filter((agent) => !agent.hidden)
+      .map<PaletteItem>((agent) => ({
+        kind: "agent",
+        id: `agent:${agent.id}`,
+        label: agent.name,
+        hint: agent.id === activeAgent?.id ? "atual" : agent.model?.modelID,
+        agent,
+        run: () => void selectAgent(agent.id, { openLatest: true }),
+      })),
     ...chats
       .filter((chat) => !chat.archived)
       .map<PaletteItem>((chat) => ({
@@ -197,6 +200,13 @@ export function CommandPalette({
         hint: relativeTime(chat.updated),
         run: () => void openChat(chat.id),
       })),
+    ...plainChats.map<PaletteItem>((chat) => ({
+      kind: "chat",
+      id: `plain:${chat.id}`,
+      label: chat.title,
+      hint: "chat direto",
+      run: () => void openPlainChat(chat.id),
+    })),
   ]
 
   const filtered = items.filter((item) => fuzzy(query, item.label + " " + (item.hint || "")))
@@ -620,7 +630,7 @@ export function ContextSheet({ open, onClose }: { open: boolean; onClose: () => 
       title="Contexto global"
       footer={
         <>
-          <span className="sheet__note">{text.length} caracteres · {agents.length} agentes</span>
+          <span className="sheet__note">{text.length} caracteres · {agents.filter((agent) => !agent.hidden).length} agentes</span>
           <span className="spacer" />
           <button type="button" className="btn btn--ghost" onClick={onClose}>
             Fechar
@@ -1101,7 +1111,8 @@ export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => v
   const [repo, setRepo] = useState<{ url: string; fullName: string } | null>(null)
   const [error, setError] = useState("")
 
-  const agent = agents.find((item) => item.id === agentId) || agents[0]
+  const publishAgents = agents.filter((item) => !item.hidden)
+  const agent = agents.find((item) => item.id === agentId) || publishAgents[0]
 
   async function refreshStatus() {
     try {
@@ -1272,7 +1283,7 @@ export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => v
                 }
               }}
             >
-              {agents.map((item) => (
+              {publishAgents.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>

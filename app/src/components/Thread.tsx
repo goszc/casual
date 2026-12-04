@@ -214,8 +214,12 @@ function Suggestions({
   onPick: (text: string) => void
   onOpenContext: () => void
 }) {
-  const { agents, selectAgent, openChat, chats } = useCasual()
-  const recent = chats.filter((chat) => !chat.archived && chat.title.trim().toLowerCase() !== "nova conversa")
+  const { agents, selectAgent, openChat, chats, plainChats } = useCasual()
+  const visibleAgents = agents.filter((item) => !item.hidden)
+  const plain = agent.kind === "chat"
+  const recent = (plain ? plainChats : chats).filter(
+    (chat) => !chat.archived && chat.title.trim().toLowerCase() !== "nova conversa",
+  )
   const now = new Date()
   const greeting = now.getHours() < 12 ? "Bom dia" : now.getHours() < 18 ? "Boa tarde" : "Boa noite"
   const dateLabel = now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })
@@ -260,10 +264,21 @@ function Suggestions({
           <AgentGlyph id={agent.id} emoji={agent.emoji} />
         </div>
         <div className="welcome__intro">
-          <h1 className="welcome__title">
-            Oi, sou <em>{agent.name}</em>.
-          </h1>
-          <p className="welcome__lead">{agentTagline(agent.id, agent.name)}</p>
+          {plain ? (
+            <>
+              <h1 className="welcome__title">
+                Conversa <em>direta</em>.
+              </h1>
+              <p className="welcome__lead">Chat sem persona, com o contexto global.</p>
+            </>
+          ) : (
+            <>
+              <h1 className="welcome__title">
+                Oi, sou <em>{agent.name}</em>.
+              </h1>
+              <p className="welcome__lead">{agentTagline(agent.id, agent.name)}</p>
+            </>
+          )}
         </div>
       </div>
 
@@ -292,7 +307,7 @@ function Suggestions({
         })}
       </div>
 
-      {recent.length > 0 || agents.length > 1 ? (
+      {recent.length > 0 || visibleAgents.length > 1 ? (
         <div className="welcome__lower">
           {recent.length > 0 ? (
             <section className="welcome__recent" aria-label="Conversas recentes">
@@ -310,10 +325,10 @@ function Suggestions({
             </section>
           ) : null}
 
-          {agents.length > 1 ? (
+          {visibleAgents.length > 1 ? (
             <section className="welcome__switch" aria-label="Trocar de agente">
               <div className="welcome__label">Chamar outro agente</div>
-              {agents
+              {visibleAgents
                 .filter((item) => item.id !== agent.id)
                 .slice(0, 3)
                 .map((item) => (

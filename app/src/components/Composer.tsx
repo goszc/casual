@@ -207,6 +207,7 @@ export function Composer({
 
   const canSend = !!text.trim() || attachments.length > 0
   const disabled = !running && !canSend
+  const plain = activeAgent?.kind === "chat"
   const spentToday = spend?.output?.ok ? spend.output.dollars?.today : undefined
   const draftTokens = text.trim() ? Math.max(1, Math.ceil(text.trim().length / 4)) : 0
   const hint = running
@@ -281,8 +282,12 @@ export function Composer({
           onPaste={onPaste}
           placeholder={
             running
-              ? `${activeAgent?.name || "A agente"} tá na tarefa — Enter enfileira`
-              : `Manda pra ${activeAgent?.name || "a agente"}…`
+              ? plain
+                ? "Chat em andamento — Enter enfileira"
+                : `${activeAgent?.name || "A agente"} tá na tarefa — Enter enfileira`
+              : plain
+                ? "Escreva uma mensagem…"
+                : `Manda pra ${activeAgent?.name || "a agente"}…`
           }
           aria-label="Mensagem"
           spellCheck
@@ -364,7 +369,9 @@ export function Composer({
         </div>
       </form>
       <p className="composer__disclaimer">
-        {activeAgent?.name || "A agente"} mexe nos arquivos da pasta do agente. Você aprova o que for sensível.
+        {plain
+          ? "Conversa direta, com o contexto global. Você aprova o que for sensível."
+          : `${activeAgent?.name || "A agente"} mexe nos arquivos da pasta do agente. Você aprova o que for sensível.`}
       </p>
     </div>
   )

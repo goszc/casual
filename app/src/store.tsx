@@ -64,10 +64,12 @@ interface Store {
   local: boolean
   status: Status
   agents: Agent[]
+  plainAgent: Agent | null
   models: ModelInfo[]
   global: string
   agentId: string | null
   chats: Chat[]
+  plainChats: Chat[]
   chatId: string | null
   messages: Message[]
   running: boolean
@@ -87,7 +89,9 @@ interface Store {
   logout: () => Promise<void>
   selectAgent: (id: string, options?: { openLatest?: boolean; fresh?: boolean }) => Promise<void>
   newChat: () => Promise<void>
+  newPlainChat: () => Promise<void>
   openChat: (id: string) => Promise<void>
+  openPlainChat: (id: string) => Promise<void>
   send: (text: string, files?: AttachmentInput[]) => Promise<void>
   stop: () => Promise<void>
   setModel: (model: ModelRef) => Promise<void>
@@ -143,10 +147,12 @@ export function CasualProvider({ children }: { children: ReactNode }) {
   const [local, setLocal] = useState(false)
   const [status, setStatus] = useState<Status>("connecting")
   const [agents, setAgents] = useState<Agent[]>([])
+  const [plainAgent, setPlainAgent] = useState<Agent | null>(null)
   const [models, setModels] = useState<ModelInfo[]>([])
   const [global, setGlobal] = useState("")
   const [agentId, setAgentId] = useState<string | null>(null)
   const [chats, setChats] = useState<Chat[]>([])
+  const [plainChats, setPlainChats] = useState<Chat[]>([])
   const [chatId, setChatId] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [running, setRunning] = useState(false)
@@ -162,6 +168,7 @@ export function CasualProvider({ children }: { children: ReactNode }) {
 
   const booted = useRef(false)
   const agentIdRef = useRef<string | null>(null)
+  const plainAgentRef = useRef<Agent | null>(null)
   const chatIdRef = useRef<string | null>(null)
   const runningRef = useRef(false)
   const liveRef = useRef<Live | null>(null)
@@ -243,7 +250,21 @@ export function CasualProvider({ children }: { children: ReactNode }) {
   const loadChats = useCallback(async (id: string) => {
     const data = await api.chats.list(id)
     setChats(data.chats)
+    if (plainAgentRef.current?.id === id) setPlainChats(data.chats)
     return data.chats
+  }, [])
+
+  const loadPlainChats = useCallback(async () => {
+    const agent = plainAgentRef.current
+    if (!agent) return []
+    const data = await api.chats.list(agent.id)
+    setPlainChats(data.chats)
+    return data.chats
+  }, [])
+
+  const patchChat = useCallback((id: string, patch: Partial<Chat>) => {
+    setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, ...patch } : chat)))
+    setPlainChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, ...patch } : chat)))
   }, [])
 
   const refreshQuota = useCallback(async () => {
@@ -346,8 +367,15 @@ export function CasualProvider({ children }: { children: ReactNode }) {
       setModels(data.models)
       setGlobal(data.global)
 
+      const plain = data.agents.find((agent) => agent.kind === "chat" && agent.hidden) || null
+      setPlainAgent(plain)
+      plainAgentRef.current = plain
+
       const preferred =
-        data.agents.find((agent) => agent.id === readLocal("casual.agent", "")) || data.agents[0] || null
+        data.agents.find((agent) => agent.id === readLocal("casual.agent", "")) ||
+        data.agents.find((agent) => !agent.hidden) ||
+        data.agents[0] ||
+        null
       setAgentId(preferred?.id ?? null)
       agentIdRef.current = preferred?.id ?? null
 
@@ -368,12 +396,19 @@ export function CasualProvider({ children }: { children: ReactNode }) {
           }
         }
       }
+      if (plain && preferred?.id !== plain.id) {
+        try {
+          await loadPlainChats()
+        } catch {
+          setPlainChats([])
+        }
+      }
       setReady(true)
     } catch (error) {
       setBootError(error instanceof Error ? error.message : String(error))
       setReady(true)
     }
-  }, [loadChats, refreshQuota])
+  }, [loadChats, loadPlainChats, refreshQuota])
 
   useEffect(() => {
     if (booted.current) return
@@ -596,16 +631,18 @@ export function CasualProvider({ children }: { children: ReactNode }) {
       }
       case "session.renamed": {
         const id = String(data.sessionID)
-        setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, title: String(data.title), updated: Date.now() } : chat)))
+        patchChat(id, { title: String(data.title), updated: Date.now() })
         break
       }
       case "session.created": {
         if (agentIdRef.current) void loadChats(agentIdRef.current)
+        if (plainAgentRef.current && plainAgentRef.current.id !== agentIdRef.current) void loadPlainChats()
         break
       }
       case "session.usage.updated": {
         const id = String(data.sessionID)
-        setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, cost: Number(data.cost) || chat.cost } : chat)))
+        const cost = Number(data.cost)
+        if (cost) patchChat(id, { cost })
         break
       }
       case "session.model.selected": {
@@ -617,7 +654,7 @@ export function CasualProvider({ children }: { children: ReactNode }) {
             modelID: raw.modelID || raw.id || "",
             ...(raw.variant ? { variant: raw.variant } : {}),
           }
-          setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, model } : chat)))
+          patchChat(id, { model })
         }
         break
       }
@@ -637,7 +674,10 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     await api.logout()
     setAuthed(false)
     setAgents([])
+    setPlainAgent(null)
+    plainAgentRef.current = null
     setChats([])
+    setPlainChats([])
     setMessages([])
     setReady(true)
   }, [])
@@ -718,7 +758,10 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     if (!agent) return
     try {
       const data = await api.chats.create(agent.id)
-      setChats((prev) => [data.chat, ...prev])
+      setChats((prev) => [data.chat, ...prev.filter((chat) => chat.id !== data.chat.id)])
+      if (plainAgentRef.current?.id === agent.id) {
+        setPlainChats((prev) => [data.chat, ...prev.filter((chat) => chat.id !== data.chat.id)])
+      }
       setChatId(data.chat.id)
       chatIdRef.current = data.chat.id
       setMessages([])
@@ -732,6 +775,43 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     }
   }, [agents, messages.length, setRunningSafe, toast])
 
+  const newPlainChat = useCallback(async () => {
+    const agent = plainAgentRef.current
+    if (!agent) return
+    if (agentIdRef.current === agent.id && chatIdRef.current && messages.length === 0) return
+    try {
+      if (agentIdRef.current !== agent.id) await selectAgent(agent.id, { fresh: true })
+      const data = await api.chats.create(agent.id)
+      setChats((prev) => [data.chat, ...prev.filter((chat) => chat.id !== data.chat.id)])
+      setPlainChats((prev) => [data.chat, ...prev.filter((chat) => chat.id !== data.chat.id)])
+      setChatId(data.chat.id)
+      chatIdRef.current = data.chat.id
+      setMessages([])
+      setPermissions([])
+      setRunningSafe(false)
+      liveRef.current = null
+      setLive(null)
+      setLoadingChat(false)
+    } catch (error) {
+      toast(error instanceof Error ? error.message : String(error), "error")
+    }
+  }, [messages.length, selectAgent, setRunningSafe, toast])
+
+  const openPlainChat = useCallback(
+    async (id: string) => {
+      const agent = plainAgentRef.current
+      if (!agent) return
+      try {
+        if (agentIdRef.current !== agent.id) await selectAgent(agent.id, { fresh: true })
+        if (id === chatIdRef.current) return
+        await openChatInternal(id)
+      } catch (error) {
+        toast(error instanceof Error ? error.message : String(error), "error")
+      }
+    },
+    [openChatInternal, selectAgent, toast],
+  )
+
   const send = useCallback(
     async (text: string, files?: AttachmentInput[]) => {
       const trimmed = text.trim()
@@ -741,7 +821,10 @@ export function CasualProvider({ children }: { children: ReactNode }) {
         const agent = agents.find((item) => item.id === agentIdRef.current) || agents[0]
         if (!agent) return
         const data = await api.chats.create(agent.id)
-        setChats((prev) => [data.chat, ...prev])
+        setChats((prev) => [data.chat, ...prev.filter((chat) => chat.id !== data.chat.id)])
+        if (plainAgentRef.current?.id === agent.id) {
+          setPlainChats((prev) => [data.chat, ...prev.filter((chat) => chat.id !== data.chat.id)])
+        }
         id = data.chat.id
         setChatId(id)
         chatIdRef.current = id
@@ -799,25 +882,46 @@ export function CasualProvider({ children }: { children: ReactNode }) {
       const id = chatIdRef.current
       if (id) {
         await api.chats.setModel(id, model)
-        setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, model } : chat)))
+        patchChat(id, { model })
         toast("Modelo atualizado")
-      } else {
-        const agent = agents.find((item) => item.id === agentIdRef.current)
-        if (!agent) return
-        const data = await api.agents.update(agent.id, { model })
-        setAgents((prev) => prev.map((item) => (item.id === agent.id ? data.agent : item)))
-        toast("Modelo padrão do agente atualizado")
+        return
       }
+      const agent = agents.find((item) => item.id === agentIdRef.current)
+      if (!agent) return
+      if (plainAgentRef.current?.id === agent.id) {
+        try {
+          const data = await api.chats.create(agent.id)
+          setChats((prev) => [data.chat, ...prev.filter((chat) => chat.id !== data.chat.id)])
+          setPlainChats((prev) => [data.chat, ...prev.filter((chat) => chat.id !== data.chat.id)])
+          setChatId(data.chat.id)
+          chatIdRef.current = data.chat.id
+          setMessages([])
+          setPermissions([])
+          setRunningSafe(false)
+          liveRef.current = null
+          setLive(null)
+          setLoadingChat(false)
+          await api.chats.setModel(data.chat.id, model)
+          patchChat(data.chat.id, { model })
+          toast("Modelo atualizado")
+        } catch (error) {
+          toast(error instanceof Error ? error.message : String(error), "error")
+        }
+        return
+      }
+      const data = await api.agents.update(agent.id, { model })
+      setAgents((prev) => prev.map((item) => (item.id === agent.id ? data.agent : item)))
+      toast("Modelo padrão do agente atualizado")
     },
-    [agents, toast],
+    [agents, patchChat, setRunningSafe, toast],
   )
 
   const renameChat = useCallback(
     async (id: string, title: string) => {
       await api.chats.rename(id, title)
-      setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, title } : chat)))
+      patchChat(id, { title })
     },
-    [],
+    [patchChat],
   )
 
   const archiveChat = useCallback(async (id: string, archived: boolean) => {
@@ -829,6 +933,7 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     async (id: string) => {
       await api.chats.remove(id)
       setChats((prev) => prev.filter((chat) => chat.id !== id))
+      setPlainChats((prev) => prev.filter((chat) => chat.id !== id))
       if (chatIdRef.current === id) {
         setChatId(null)
         chatIdRef.current = null
@@ -870,7 +975,10 @@ export function CasualProvider({ children }: { children: ReactNode }) {
       await api.agents.remove(id)
       setAgents((prev) => prev.filter((agent) => agent.id !== id))
       if (agentIdRef.current === id) {
-        const next = agents.find((agent) => agent.id !== id) || null
+        const next =
+          agents.find((agent) => agent.id !== id && !agent.hidden) ||
+          agents.find((agent) => agent.id !== id) ||
+          null
         if (next) await selectAgent(next.id, { openLatest: true })
       }
     },
@@ -908,10 +1016,12 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     local,
     status,
     agents,
+    plainAgent,
     models,
     global,
     agentId,
     chats,
+    plainChats,
     chatId,
     messages,
     running,
@@ -931,7 +1041,9 @@ export function CasualProvider({ children }: { children: ReactNode }) {
     logout,
     selectAgent,
     newChat,
+    newPlainChat,
     openChat,
+    openPlainChat,
     send,
     stop,
     setModel,

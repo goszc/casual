@@ -12,6 +12,8 @@ export type Agent = {
   persona: string
   model: ModelRef
   autoApprove: boolean
+  kind: "agent" | "chat"
+  hidden: boolean
   directory: string
 }
 

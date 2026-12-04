@@ -280,9 +280,55 @@ if (!Array.isArray(agents) || agents.length === 0) {
   writeJSON(AGENTS_FILE, agents)
 }
 
+const CHAT_AGENT_ID = "casual"
+const CHATS_DIR = path.join(WORKSPACE, "_chats")
+
+function isChatAgent(agent) {
+  return !!agent && agent.kind === "chat" && agent.hidden === true
+}
+
+function defaultChatAgent() {
+  const fallback =
+    agents.find((agent) => !isChatAgent(agent) && agent.model?.providerID && agent.model?.modelID)?.model ||
+    defaultAgent().model
+  return {
+    id: CHAT_AGENT_ID,
+    name: "Chats",
+    emoji: "💬",
+    color: "#6B7280",
+    persona: "",
+    model: fallback,
+    autoApprove: false,
+    kind: "chat",
+    hidden: true,
+    createdAt: Date.now(),
+  }
+}
+
+// Built-in, non-editable agent behind the plain "Chats" section. It has no
+// persona: its AGENTS.md contains only the shared global context.
+function ensureChatAgent() {
+  let agent = agents.find((item) => isChatAgent(item))
+  if (!agent) {
+    const clash = agents.some((item) => item.id === CHAT_AGENT_ID)
+    agent = { ...defaultChatAgent(), ...(clash ? { id: `${CHAT_AGENT_ID}-chat` } : {}) }
+    agents.push(agent)
+  }
+  agent.name = "Chats"
+  agent.kind = "chat"
+  agent.hidden = true
+  agent.persona = ""
+  if (!agent.model?.providerID || !agent.model?.modelID) agent.model = defaultChatAgent().model
+  return agent
+}
+
+ensureChatAgent()
+
 function saveAgents() {
   writeJSON(AGENTS_FILE, agents)
 }
+
+saveAgents()
 
 function readGlobal() {
   try {
@@ -293,11 +339,14 @@ function readGlobal() {
 }
 
 function agentDir(agent) {
+  if (isChatAgent(agent)) return CHATS_DIR
   return path.join(WORKSPACE, agent.id)
 }
 
 function agentPrompt(agent) {
-  const global = readGlobal().trim()
+  const source = readGlobal()
+  const global = source.trim()
+  if (isChatAgent(agent)) return source
   return [
     `# ${agent.name}`,
     "",
@@ -499,6 +548,8 @@ function publicAgent(agent) {
     persona: agent.persona,
     model: agent.model,
     autoApprove: !!agent.autoApprove,
+    kind: agent.kind === "chat" ? "chat" : "agent",
+    hidden: !!agent.hidden,
     directory: agentDir(agent),
   }
 }
@@ -1080,6 +1131,7 @@ const server = http.createServer(async (req, res) => {
       if (agentMatch) {
         const agent = findAgent(decodeURIComponent(agentMatch[1]))
         if (!agent) return fail(res, 404, "Agente não encontrado")
+        if (isChatAgent(agent)) return fail(res, 403, "O agente interno de Chats não pode ser alterado")
         if (req.method === "PATCH") {
           const input = await body(req)
           if (input.name !== undefined) agent.name = String(input.name).trim() || agent.name
