@@ -36,11 +36,12 @@ import {
 } from "../lib"
 import type { Agent, Chat, LiveState, Message, Permission, ToolCall } from "../types"
 import { CopyButton, Markdown } from "./Markdown"
+import { AgentMonogram } from "./Monogram"
 
-function statusIcon(status: string) {
-  if (status === "completed") return <CheckCircle2 />
-  if (status === "error") return <XCircle />
-  return <span className="spinner" />
+function statusText(status: string) {
+  if (status === "completed") return "ok"
+  if (status === "error") return "erro"
+  return "rodando"
 }
 
 function stepSummary(tool: ToolCall) {
@@ -74,8 +75,7 @@ function Step({ tool }: { tool: ToolCall }) {
         <span className="step__name">{tool.name}</span>
         <span className="step__summary">{truncate(stepSummary(tool), 96)}</span>
         <span className="step__status">
-          {statusIcon(tool.status)}
-          {duration || (tool.status === "completed" ? "ok" : tool.status === "error" ? "erro" : "rodando")}
+          {duration || statusText(tool.status)}
         </span>
       </button>
       {open ? (
@@ -116,8 +116,7 @@ function Ledger({ tools, live }: { tools: ToolCall[]; live: boolean }) {
         aria-expanded={expanded}
         onClick={() => setExpanded((value) => !value)}
       >
-        <ChevronRight />
-        <ListTree style={{ width: 13, height: 13 }} />
+        <span className="ledger__caret" aria-hidden="true">›</span>
         <span>
           {live && running
             ? `trabalhando · ${completed}/${tools.length}`
@@ -150,7 +149,7 @@ function Reasoning({ text, live, startedAt }: { text: string; live: boolean; sta
   return (
     <details className="reason">
       <summary className="reason__summary">
-        <ChevronRight />
+        <span className="reason__caret" aria-hidden="true">›</span>
         {live ? `pensando · ${formatDuration(startedAt, Date.now()) || "0s"}` : "raciocínio"}
       </summary>
       <div className="reason__body">{text}</div>
@@ -176,8 +175,7 @@ function PermissionCard({ permission }: { permission: Permission }) {
   return (
     <div className="permission" role="group" aria-label="Pedido de permissão">
       <div className="permission__title">
-        <ShieldAlert />
-        A {activeAgent?.name || "agente"} precisa de permissão
+        Permissão necessária · {activeAgent?.name || "agente"}
       </div>
       <div className="permission__detail">
         Ação <strong>{permission.action}</strong>
@@ -186,7 +184,7 @@ function PermissionCard({ permission }: { permission: Permission }) {
       {resources ? <pre className="permission__code">{resources}</pre> : null}
       <div className="permission__actions">
         <button className="btn btn--primary" type="button" onClick={() => reply("once")} disabled={!!busy}>
-          {busy === "once" ? <span className="spinner" /> : <Check />}
+          {busy === "once" ? <span className="spinner" /> : null}
           Permitir
         </button>
         <button className="btn btn--ghost" type="button" onClick={() => reply("always")} disabled={!!busy}>
@@ -194,7 +192,7 @@ function PermissionCard({ permission }: { permission: Permission }) {
           Sempre neste projeto
         </button>
         <button className="btn btn--ghost btn--danger" type="button" onClick={() => reply("reject")} disabled={!!busy}>
-          {busy === "reject" ? <span className="spinner" /> : <X />}
+          {busy === "reject" ? <span className="spinner" /> : null}
           Negar
         </button>
         <span className="permission__scope">
@@ -214,146 +212,45 @@ function Suggestions({
   onPick: (text: string) => void
   onOpenContext: () => void
 }) {
-  const { agents, selectAgent, openChat, chats, plainChats } = useCasual()
-  const visibleAgents = agents.filter((item) => !item.hidden)
   const plain = agent.kind === "chat"
-  const recent = (plain ? plainChats : chats).filter(
-    (chat) => !chat.archived && chat.title.trim().toLowerCase() !== "nova conversa",
-  )
   const now = new Date()
   const greeting = now.getHours() < 12 ? "Bom dia" : now.getHours() < 18 ? "Boa tarde" : "Boa noite"
   const dateLabel = now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })
   const ideas = [
-    {
-      icon: Compass,
-      title: "Pôr o dia em ordem",
-      detail: "O que eu tenho pra hoje, do mais urgente pro resto.",
-    },
-    {
-      icon: PenLine,
-      title: "Desenferrujar um texto",
-      detail: "Reescreve essa mensagem pra soar humana, não corporativa.",
-    },
-    {
-      icon: GraduationCap,
-      title: "Explicar sem jargão",
-      detail: "Me explica isso como se eu tivesse 12 anos e pressa.",
-    },
-    {
-      icon: Wrench,
-      title: "Mexer nos arquivos",
-      detail: "Abre a pasta, resolve e me mostra o que mudou.",
-    },
+    { title: "Pôr o dia em ordem", detail: "O que eu tenho pra hoje, do mais urgente pro resto." },
+    { title: "Desenferrujar um texto", detail: "Reescreve essa mensagem pra soar humana, não corporativa." },
+    { title: "Explicar sem jargão", detail: "Me explica isso como se eu tivesse 12 anos e pressa." },
+    { title: "Mexer nos arquivos", detail: "Abre a pasta, resolve e me mostra o que mudou." },
   ]
 
   return (
     <div className="welcome" style={{ ["--agent-color" as string]: agent.color }}>
-      <div className="welcome__eyebrow">
-        <span>{greeting}</span>
-        <span className="welcome__dot" aria-hidden="true" />
-        <span className="welcome__date">
-          <CalendarDays /> {dateLabel}
-        </span>
-        <button type="button" className="welcome__ctx" onClick={onOpenContext}>
-          <Globe2 /> Contexto global
-        </button>
-      </div>
-
-      <div className="welcome__head">
-        <div className="welcome__stamp" aria-hidden="true">
-          <AgentGlyph id={agent.id} emoji={agent.emoji} />
-        </div>
-        <div className="welcome__intro">
-          {plain ? (
-            <>
-              <h1 className="welcome__title">
-                Conversa <em>direta</em>.
-              </h1>
-              <p className="welcome__lead">Chat sem persona, com o contexto global.</p>
-            </>
-          ) : (
-            <>
-              <h1 className="welcome__title">
-                Oi, sou <em>{agent.name}</em>.
-              </h1>
-              <p className="welcome__lead">{agentTagline(agent.id, agent.name)}</p>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="welcome__label">Por onde começar</div>
-      <div className="suggestions">
-        {ideas.map((idea) => {
-          const Icon = idea.icon
-          return (
-            <button
-              key={idea.title}
-              type="button"
-              className="suggestion"
-              onClick={() => onPick(idea.detail)}
-              data-kubai-trigger
-            >
-              <span className="suggestion__icon" aria-hidden="true">
-                <Icon variant="line-duo" strokeWidth={1.9} />
-              </span>
-              <span className="suggestion__text">
-                <strong>{idea.title}</strong>
-                <span>{idea.detail}</span>
-              </span>
-              <ArrowUpRight className="suggestion__arrow" aria-hidden="true" />
-            </button>
-          )
-        })}
-      </div>
-
-      {recent.length > 0 || visibleAgents.length > 1 ? (
-        <div className="welcome__lower">
-          {recent.length > 0 ? (
-            <section className="welcome__recent" aria-label="Conversas recentes">
-              <div className="welcome__label">
-                Retomar <span>{recent.length}</span>
-              </div>
-              {recent.slice(0, 3).map((chat) => (
-                <button key={chat.id} type="button" className="recent-row" onClick={() => void openChat(chat.id)}>
-                  <MessageSquare />
-                  <span className="recent-row__title">{truncate(chat.title, 38)}</span>
-                  <time>{relativeTime(chat.updated)}</time>
-                  <ArrowUpRight />
-                </button>
-              ))}
-            </section>
-          ) : null}
-
-          {visibleAgents.length > 1 ? (
-            <section className="welcome__switch" aria-label="Trocar de agente">
-              <div className="welcome__label">Chamar outro agente</div>
-              {visibleAgents
-                .filter((item) => item.id !== agent.id)
-                .slice(0, 3)
-                .map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="recent-row"
-                    onClick={() => void selectAgent(item.id, { openLatest: true })}
-                    data-kubai-trigger
-                  >
-                    <span className="avatar" style={{ ["--agent-color" as string]: item.color }} aria-hidden="true">
-                      <AgentGlyph id={item.id} emoji={item.emoji} />
-                    </span>
-                    <span className="recent-row__title">{item.name}</span>
-                    <span className="recent-row__hint">chamar</span>
-                  </button>
-                ))}
-            </section>
-          ) : null}
-        </div>
-      ) : null}
-
-      <p className="welcome__hint">
-        <Command /> <kbd>Ctrl K</kbd> pra tudo · <kbd>Ctrl B</kbd> pra barra · Enter envia
+      <div className="welcome__date">{dateLabel}</div>
+      <h1 className="welcome__title">{plain ? "Conversa direta." : `${greeting}.`}</h1>
+      <p className="welcome__lead">
+        {plain ? "Sem persona. Apenas o contexto global." : `${agent.name} · ${agentTagline(agent.id, agent.name)}`}
       </p>
+
+      <div className="prompts">
+        {ideas.map((idea, index) => (
+          <button key={idea.title} type="button" className="prompt" onClick={() => onPick(idea.detail)}>
+            <span className="prompt__index" aria-hidden="true">0{index + 1}</span>
+            <span className="prompt__text">
+              <strong>{idea.title}</strong>
+              <span>{idea.detail}</span>
+            </span>
+            <span className="prompt__arrow" aria-hidden="true">→</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="welcome__foot">
+        <button type="button" className="link" onClick={onOpenContext}>
+          Contexto global
+        </button>
+        <span>Enter envia</span>
+        <span>Ctrl K comandos</span>
+      </div>
     </div>
   )
 }
@@ -395,7 +292,8 @@ function AssistantTurn({
   const modelName = info?.name || ref?.modelID || ""
   const tokens = message.tokens
   const variant = capitalize(ref?.variant)
-  const mode = capitalize(message.mode || "build")
+  const mode =
+    message.mode && message.mode !== "build" ? (message.mode === "plan" ? "plano" : capitalize(message.mode)) : ""
   const end = message.completed || (live ? Date.now() : undefined)
   const duration = formatDuration(message.time, end)
   const outTokens = (tokens?.output || 0) + (tokens?.reasoning || 0)
@@ -406,9 +304,7 @@ function AssistantTurn({
   return (
     <div className="turn turn--assistant">
       <div className="gutter">
-        <span className="stamp" style={{ ["--agent-color" as string]: agent.color }} aria-hidden="true">
-          <AgentGlyph id={agent.id} emoji={agent.emoji} />
-        </span>
+        <AgentMonogram agent={agent} size="sm" />
       </div>
       <div className="assistant">
         <div className="assistant__meta">
@@ -432,7 +328,7 @@ function AssistantTurn({
         ) : null}
         <div className={live ? "assistant__foot assistant__foot--live" : "assistant__foot"}>
           {!live && message.text ? <CopyButton text={message.text} compact /> : null}
-          <span className="assistant__mode">{mode}</span>
+          {mode ? <span className="assistant__mode">{mode}</span> : null}
           {modelName ? (
             <span>
               {modelName}
@@ -459,8 +355,8 @@ function AssistantTurn({
           {tokens ? (
             <>
               <span className="assistant__foot-sep">·</span>
-              <span>
-                {formatTokens(tokens.input)} in · {formatTokens(tokens.output)} out
+              <span title="tokens de entrada → saída">
+                {formatTokens(tokens.input)} → {formatTokens(tokens.output)}
               </span>
             </>
           ) : null}
@@ -553,8 +449,8 @@ export function Thread({
     return (
       <div className="center-state">
         <div className="center-state__card">
-          <div className="center-state__icon">
-            <Sparkles />
+          <div className="center-state__mark" aria-hidden="true">
+            C
           </div>
           <h2>Crie seu primeiro agente</h2>
           <p>Um agente tem nome, personalidade e uma pasta própria para executar coisas.</p>

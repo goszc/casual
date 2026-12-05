@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
-import { Archive, InboxArrowUp, Pencil, Trash2 } from "./Glyphs"
 import { useCasual } from "../store"
 import type { Chat } from "../types"
 
@@ -18,12 +17,16 @@ export function ChatActionsMenu({
   anchor,
   onClose,
   onArchived,
+  onRename,
+  onDelete,
 }: {
   anchor: ChatMenuAnchor
   onClose: (restoreFocus?: boolean) => void
   onArchived?: () => void
+  onRename: (chat: Chat) => void
+  onDelete: (chat: Chat) => void
 }) {
-  const { archiveChat, deleteChat, renameChat, toast } = useCasual()
+  const { archiveChat, toast } = useCasual()
   const menuRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState({ left: anchor.x, top: anchor.y })
 
@@ -71,11 +74,7 @@ export function ChatActionsMenu({
   function rename() {
     const chat = anchor.chat
     onClose(true)
-    window.setTimeout(() => {
-      const title = window.prompt("Novo nome da conversa", chat.title)
-      if (!title?.trim()) return
-      void renameChat(chat.id, title.trim()).catch(fail)
-    }, 0)
+    onRename(chat)
   }
 
   function toggleArchive() {
@@ -93,12 +92,7 @@ export function ChatActionsMenu({
   function remove() {
     const chat = anchor.chat
     onClose(true)
-    window.setTimeout(() => {
-      if (!window.confirm(`Apagar "${chat.title}"? Não há como desfazer.`)) return
-      void deleteChat(chat.id)
-        .then(() => toast("Conversa apagada", "success"))
-        .catch(fail)
-    }, 0)
+    onDelete(chat)
   }
 
   function moveFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -133,14 +127,13 @@ export function ChatActionsMenu({
       onContextMenu={(event) => event.preventDefault()}
     >
       <button type="button" role="menuitem" tabIndex={-1} onClick={rename}>
-        <Pencil /> Renomear
+        Renomear
       </button>
       <button type="button" role="menuitem" tabIndex={-1} onClick={toggleArchive}>
-        {anchor.chat.archived ? <InboxArrowUp /> : <Archive />}
         {anchor.chat.archived ? "Desarquivar" : "Arquivar"}
       </button>
       <button type="button" role="menuitem" tabIndex={-1} className="danger" onClick={remove}>
-        <Trash2 /> Excluir
+        Excluir
       </button>
     </div>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react"
-import { ArrowUp, Chip, ImageIcon, Mic, Paperclip, Square, X } from "./Glyphs"
+
 import { useCasual, type AttachmentInput } from "../store"
 import { cn, formatMoney, formatTokens } from "../lib"
 import { ModelMenu } from "./ModelMenu"
@@ -239,14 +239,14 @@ export function Composer({
       >
         {dragging ? (
           <div className="composer__drop" aria-hidden="true">
-            <Paperclip /> Solte para anexar
+            Solte para anexar
           </div>
         ) : null}
         {attachments.length > 0 ? (
           <div className="composer__attachments">
             {attachments.map((file) => (
               <div className="attachment" key={file.id}>
-                {file.preview ? <img src={file.preview} alt="" /> : <Paperclip style={{ width: 18, height: 18 }} />}
+                {file.preview ? <img src={file.preview} alt="" /> : <span className="attachment__file">arquivo</span>}
                 <div className="attachment__meta">
                   <div className="attachment__name">{file.displayName || file.name}</div>
                   <div className="attachment__size">{(file.size / 1024).toFixed(0)} KB</div>
@@ -265,7 +265,7 @@ export function Composer({
                     )
                   }}
                 >
-                  <X />
+                  ×
                 </button>
               </div>
             ))}
@@ -305,31 +305,19 @@ export function Composer({
                 event.target.value = ""
               }}
             />
-            <button
-              type="button"
-              className="icon-btn icon-btn--sm"
-              aria-label="Mídia: gerar imagem ou vídeo"
-              title="Mídia: gerar imagem ou vídeo"
-              onClick={onOpenMedia}
-            >
-              <ImageIcon />
+            <button type="button" className="text-btn" onClick={() => fileRef.current?.click()}>
+              Anexar
             </button>
             <button
               type="button"
-              className="icon-btn icon-btn--sm"
-              aria-label="Anexar arquivo"
-              onClick={() => fileRef.current?.click()}
-            >
-              <Paperclip />
-            </button>
-            <button
-              type="button"
-              className={cn("icon-btn icon-btn--sm", listening && "recording")}
-              aria-label={listening ? "Parar ditado" : "Ditar por voz"}
+              className={cn("text-btn", listening && "recording")}
               aria-pressed={listening}
               onClick={toggleMic}
             >
-              <Mic />
+              {listening ? "Parar" : "Ditar"}
+            </button>
+            <button type="button" className="text-btn" onClick={onOpenMedia}>
+              Mídia
             </button>
             <div style={{ position: "relative" }} ref={modelAnchor}>
               <button
@@ -339,7 +327,6 @@ export function Composer({
                 aria-expanded={modelsOpen}
                 onClick={() => setModelsOpen((value) => !value)}
               >
-                <Chip />
                 <span className="model-btn__name">{modelName}</span>
                 {model?.variant ? <span className="model-btn__variant">{model.variant}</span> : null}
               </button>
@@ -359,11 +346,11 @@ export function Composer({
 
           {running ? (
             <button type="submit" className="stop-btn" aria-label="Parar geração">
-              <Square />
+              ■
             </button>
           ) : (
             <button type="submit" className="send-btn" aria-label="Enviar mensagem" disabled={disabled}>
-              <ArrowUp />
+              ↑
             </button>
           )}
         </div>

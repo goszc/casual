@@ -30,6 +30,7 @@ import {
 } from "./Glyphs"
 import { useCasual } from "../store"
 import { cn, formatMoney, formatTokens, fuzzy, relativeTime, tokenCost } from "../lib"
+import { AgentMonogram } from "./Monogram"
 import type { Agent, ModelInfo, ModelRef, Theme, TokenUsage } from "../types"
 
 /* ---------- primitives ---------- */
@@ -70,14 +71,140 @@ function Modal({
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal__head">
           <h2 className="modal__title">{title}</h2>
-          <button className="icon-btn icon-btn--sm modal__close" type="button" onClick={onClose} aria-label="Fechar">
-            <X />
+          <button className="modal__close" type="button" onClick={onClose} aria-label="Fechar">
+            ×
           </button>
         </div>
         <div className="modal__body">{children}</div>
         {footer ? <div className="modal__foot">{footer}</div> : null}
       </div>
     </div>
+  )
+}
+
+export function PromptDialog({
+  open,
+  onClose,
+  title,
+  label,
+  initialValue = "",
+  hint,
+  confirmLabel = "Salvar",
+  onConfirm,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  label: string
+  initialValue?: string
+  hint?: string
+  confirmLabel?: string
+  onConfirm: (value: string) => void
+}) {
+  const [value, setValue] = useState(initialValue)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setValue(initialValue)
+    const timer = window.setTimeout(() => {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }, 40)
+    return () => window.clearTimeout(timer)
+  }, [open, initialValue])
+
+  function submit() {
+    const next = value.trim()
+    if (!next) return
+    onConfirm(next)
+    onClose()
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      footer={
+        <>
+          <span className="spacer" />
+          <button type="button" className="btn btn--ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="button" className="btn btn--primary" onClick={submit} disabled={!value.trim()}>
+            {confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <label className="field">
+        <span className="field__label">{label}</span>
+        <input
+          ref={inputRef}
+          className="input"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault()
+              submit()
+            }
+          }}
+        />
+        {hint ? <span className="field__hint">{hint}</span> : null}
+      </label>
+    </Modal>
+  )
+}
+
+export function ConfirmDialog({
+  open,
+  onClose,
+  title,
+  body,
+  confirmLabel = "Excluir",
+  onConfirm,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  body: ReactNode
+  confirmLabel?: string
+  onConfirm: () => void | Promise<void>
+}) {
+  const [busy, setBusy] = useState(false)
+
+  async function confirm() {
+    setBusy(true)
+    try {
+      await onConfirm()
+      onClose()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      footer={
+        <>
+          <span className="spacer" />
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy} autoFocus>
+            Cancelar
+          </button>
+          <button type="button" className="btn btn--primary btn--danger-fill" onClick={() => void confirm()} disabled={busy}>
+            {busy ? <span className="spinner" /> : null}
+            {confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <p className="dialog__text">{body}</p>
+    </Modal>
   )
 }
 
@@ -102,8 +229,8 @@ export function Sheet({
       <aside className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="sheet__head">
           <h2 className="sheet__title">{title}</h2>
-          <button className="icon-btn icon-btn--sm" type="button" onClick={onClose} aria-label="Fechar" style={{ marginLeft: "auto" }}>
-            <X />
+          <button className="sheet__close" type="button" onClick={onClose} aria-label="Fechar">
+            ×
           </button>
         </div>
         <div className="sheet__body">{children}</div>
@@ -116,7 +243,7 @@ export function Sheet({
 /* ---------- command palette ---------- */
 
 type PaletteItem =
-  | { kind: "action"; id: string; label: string; hint?: string; icon: ReactNode; run: () => void }
+  | { kind: "action"; id: string; label: string; hint?: string; run: () => void }
   | { kind: "agent"; id: string; label: string; hint?: string; agent: Agent; run: () => void }
   | { kind: "chat"; id: string; label: string; hint?: string; run: () => void }
 
@@ -156,26 +283,24 @@ export function CommandPalette({
   }, [open])
 
   const actions: PaletteItem[] = [
-    { kind: "action", id: "new", label: "Novo chat", hint: "Ctrl K", icon: <MessageSquarePlus />, run: onNewChat },
-    { kind: "action", id: "context", label: "Contexto global", hint: "todos os agentes", icon: <Globe2 />, run: onOpenContext },
-    { kind: "action", id: "costs", label: "Custos por modelo", icon: <Coins />, run: onOpenCosts },
+    { kind: "action", id: "new", label: "Nova conversa", hint: "Ctrl K", run: onNewChat },
+    { kind: "action", id: "context", label: "Contexto global", hint: "todos os agentes", run: onOpenContext },
+    { kind: "action", id: "costs", label: "Custos por modelo", run: onOpenCosts },
     {
       kind: "action",
       id: "media",
       label: "Mídia (imagem/vídeo)",
       hint: "Real Oficial",
-      icon: <ImageIcon />,
       run: onOpenMedia,
     },
-    { kind: "action", id: "github", label: "GitHub", hint: "login e repo", icon: <Github />, run: onOpenGithub },
-    { kind: "action", id: "settings", label: "Ajustes", icon: <Settings />, run: onOpenSettings },
-    { kind: "action", id: "agent-new", label: "Criar agente", icon: <Plus />, run: () => onEditAgent(null) },
+    { kind: "action", id: "github", label: "GitHub", hint: "login e repo", run: onOpenGithub },
+    { kind: "action", id: "settings", label: "Ajustes", run: onOpenSettings },
+    { kind: "action", id: "agent-new", label: "Criar agente", run: () => onEditAgent(null) },
     {
       kind: "action",
       id: "theme",
       label: theme === "paper" ? "Tema escuro" : "Tema claro",
-      icon: theme === "paper" ? <MoonStar /> : <SunMedium />,
-      run: () => setTheme(theme === "paper" ? "ink" : theme === "ink" ? "amethyst" : "paper"),
+      run: () => setTheme(theme === "paper" ? "ink" : "paper"),
     },
   ]
 
@@ -235,7 +360,6 @@ export function CommandPalette({
     <div className="palette-overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="palette" role="dialog" aria-modal="true" aria-label="Busca e comandos">
         <div className="palette__search">
-          <Search />
           <input
             ref={inputRef}
             value={query}
@@ -269,7 +393,7 @@ export function CommandPalette({
                   onNewChat()
                 }}
               >
-                Começar um chat novo <ArrowRight />
+                Começar um chat novo →
               </button>
             </div>
           ) : (
@@ -287,15 +411,7 @@ export function CommandPalette({
                       onMouseEnter={() => setIndex(flat.findIndex((entry) => entry.id === item.id))}
                       onClick={() => run(item)}
                     >
-                      {item.kind === "agent" ? (
-                        <span className="avatar" style={{ ["--agent-color" as string]: item.agent.color }} aria-hidden="true">
-                          <AgentGlyph id={item.agent.id} emoji={item.agent.emoji} />
-                        </span>
-                      ) : item.kind === "chat" ? (
-                        <MessageSquarePlus />
-                      ) : (
-                        item.icon
-                      )}
+                      {item.kind === "agent" ? <AgentMonogram agent={item.agent} size="xs" /> : null}
                       <span className="palette__row__label">{item.label}</span>
                       {item.hint ? <span className="palette__row__hint">{item.hint}</span> : null}
                     </button>
@@ -321,12 +437,12 @@ const SYMBOLS = ["🌙", "⚡", "🎬", "🔎", "✍️", "✨", "🎓", "🛠�
 
 const PRESETS: Array<{ label: string; name: string; emoji: string; color: string; persona: string }> = [
   {
-    label: "Luna",
-    name: "Luna",
+    label: "Nana",
+    name: "Nana",
     emoji: "🌙",
     color: "#B23A18",
     persona:
-      "Você é a Luna, uma assistente pessoal casual e afiada.\nFale como uma amiga inteligente: direta, calorosa, com humor seco e sem formalidade de empresa.\nVocê pode executar ações de verdade quando isso ajudar.\nPrefira respostas curtas; aprofunde quando o assunto pedir.\nNunca finja ter executado algo: se não executou, diga.",
+      "Você é a Nana, uma assistente pessoal casual e afiada.\nFale como uma amiga inteligente: direta, calorosa, com humor seco e sem formalidade de empresa.\nVocê pode executar ações de verdade quando isso ajudar.\nPrefira respostas curtas; aprofunde quando o assunto pedir.\nNunca finja ter executado algo: se não executou, diga.",
   },
   {
     label: "Grok",
@@ -374,9 +490,11 @@ export function AgentDialog({ open, agentId, onClose }: { open: boolean; agentId
   const [autoApprove, setAutoApprove] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   useEffect(() => {
     if (!open) return
+    setConfirmDelete(false)
     if (agent) {
       setName(agent.name)
       setEmoji(agent.emoji)
@@ -438,23 +556,16 @@ export function AgentDialog({ open, agentId, onClose }: { open: boolean; agentId
   }
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={agent ? `Editar ${agent.name}` : "Novo agente"}
+    <>
+      <Modal
+        open={open && !confirmDelete}
+        onClose={onClose}
+        title={agent ? `Editar ${agent.name}` : "Novo agente"}
       footer={
         <>
           {agent ? (
-            <button
-              type="button"
-              className="btn btn--ghost btn--danger"
-              onClick={async () => {
-                if (!window.confirm(`Excluir ${agent.name}? A pasta e as conversas continuam no disco.`)) return
-                await deleteAgent(agent.id)
-                onClose()
-              }}
-            >
-              <Trash2 /> Excluir
+            <button type="button" className="btn btn--ghost btn--danger" onClick={() => setConfirmDelete(true)}>
+              Excluir
             </button>
           ) : null}
           <span className="spacer" />
@@ -462,7 +573,7 @@ export function AgentDialog({ open, agentId, onClose }: { open: boolean; agentId
             Cancelar
           </button>
           <button type="button" className="btn btn--primary" onClick={() => void save()} disabled={busy}>
-            {busy ? <span className="spinner" /> : <Check />}
+            {busy ? <span className="spinner" /> : null}
             Salvar
           </button>
         </>
@@ -474,7 +585,6 @@ export function AgentDialog({ open, agentId, onClose }: { open: boolean; agentId
           <div className="preset-row">
             {PRESETS.map((preset) => (
               <button key={preset.label} type="button" className="preset" onClick={() => applyPreset(preset)}>
-                <AgentGlyph id={preset.name.toLowerCase()} emoji={preset.emoji} />
                 {preset.label}
               </button>
             ))}
@@ -488,35 +598,16 @@ export function AgentDialog({ open, agentId, onClose }: { open: boolean; agentId
           className="input"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Ex.: Luna, Grok, Estúdio…"
+          placeholder="Ex.: Nana, Grok, Estúdio…"
           maxLength={40}
           autoFocus
         />
       </label>
 
       <div className="field">
-        <span className="field__label">Símbolo</span>
-        <div className="symbol-row" role="radiogroup" aria-label="Símbolo do agente">
-          {SYMBOLS.map((symbol) => (
-            <button
-              key={symbol}
-              type="button"
-              role="radio"
-              aria-checked={emoji === symbol}
-              className={cn("symbol-pick", emoji === symbol && "active")}
-              onClick={() => setEmoji(symbol)}
-              title={symbol}
-            >
-              <AgentGlyph id="" emoji={symbol} />
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="field">
         <span className="field__label">Cor</span>
         <div className="swatches">
-          {["#B23A18", "#2C6B4F", "#3B5B8C", "#6B4E71", "#7A5C2E", "#A24BFE", "#C2417A"].map((value) => (
+          {["#B23A18", "#2C6B4F", "#3B5B8C", "#6B4E71", "#7A5C2E", "#8A3B4A", "#2F5D5A"].map((value) => (
             <button
               key={value}
               type="button"
@@ -587,10 +678,24 @@ export function AgentDialog({ open, agentId, onClose }: { open: boolean; agentId
         </span>
       </label>
 
-      <p className="form-error" role="alert">
-        {error}
-      </p>
-    </Modal>
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      </Modal>
+      {agent ? (
+        <ConfirmDialog
+          open={confirmDelete}
+          onClose={() => setConfirmDelete(false)}
+          title={`Excluir ${agent.name}?`}
+          body="A pasta e as conversas continuam no disco. O agente sai da lista e do seletor."
+          confirmLabel="Excluir agente"
+          onConfirm={async () => {
+            await deleteAgent(agent.id)
+            onClose()
+          }}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -636,7 +741,7 @@ export function ContextSheet({ open, onClose }: { open: boolean; onClose: () => 
             Fechar
           </button>
           <button type="button" className="btn btn--primary" onClick={() => void save()} disabled={busy}>
-            {busy ? <span className="spinner" /> : saved ? <Check /> : <Globe2 />}
+            {busy ? <span className="spinner" /> : null}
             {saved ? "Salvo" : "Salvar"}
           </button>
         </>
@@ -671,9 +776,8 @@ export function ContextSheet({ open, onClose }: { open: boolean; onClose: () => 
 /* ---------- settings ---------- */
 
 const THEMES: Array<{ id: Theme; name: string; dots: string[] }> = [
-  { id: "paper", name: "Papel", dots: ["#f6f1e8", "#b23a18", "#1b1915"] },
-  { id: "ink", name: "Tinta", dots: ["#131210", "#f0653c", "#ede6d9"] },
-  { id: "amethyst", name: "Ametista", dots: ["#121016", "#a24bfe", "#ece8f2"] },
+  { id: "paper", name: "Claro", dots: ["#f6f5f1", "#d8452a", "#181817"] },
+  { id: "ink", name: "Escuro", dots: ["#111211", "#ff6b4a", "#f0f1ec"] },
 ]
 
 export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -715,9 +819,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       </div>
 
       <div className="field">
-        <span className="field__label">
-          <Type style={{ width: 13, height: 13, display: "inline", verticalAlign: "-2px" }} /> Tamanho da leitura
-        </span>
+        <span className="field__label">Tamanho da leitura</span>
         <div className="segmented">
           {(["100", "112", "125", "140"] as const).map((value) => (
             <button
@@ -733,7 +835,6 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       </div>
 
       <div className="settings-row">
-        <Volume2 style={{ width: 17, height: 17, color: "var(--faint)" }} />
         <div className="settings-row__meta">
           <div className="settings-row__title">Som ao terminar</div>
           <div className="settings-row__desc">Um som curto quando a tarefa termina.</div>
@@ -749,7 +850,6 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       </div>
 
       <div className="settings-row">
-        <Wifi style={{ width: 17, height: 17, color: "var(--faint)" }} />
         <div className="settings-row__meta">
           <div className="settings-row__title">Conexão</div>
           <div className="settings-row__desc">
@@ -758,12 +858,11 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
           </div>
         </div>
         <span className="status-pill" data-status={status}>
-          <i /> {status}
+          <i /> {status === "connected" ? "no ar" : status === "connecting" ? "conectando" : "offline"}
         </span>
       </div>
 
       <div className="settings-row">
-        <UserRound style={{ width: 17, height: 17, color: "var(--faint)" }} />
         <div className="settings-row__meta">
           <div className="settings-row__title">Pasta do agente atual</div>
           <div className="settings-row__desc" style={{ fontFamily: "var(--font-mono)", fontSize: 10.5 }}>
@@ -773,7 +872,6 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       </div>
 
       <div className="settings-row">
-        <PaletteIcon style={{ width: 17, height: 17, color: "var(--faint)" }} />
         <div className="settings-row__meta">
           <div className="settings-row__title">Atalhos</div>
           <div className="settings-row__desc">Ctrl K pra tudo · Ctrl B pra barra · Esc fecha · Enter envia</div>
@@ -782,15 +880,15 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
 
       <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
         <button type="button" className="btn btn--ghost" onClick={() => void boot()}>
-          <RefreshCw /> Recarregar
+          Recarregar
         </button>
         <button type="button" className="btn btn--ghost btn--danger" onClick={() => void logout()}>
-          <LogOut /> Sair
+          Sair
         </button>
       </div>
       <p className="sheet__note">
         Fora deste PC, a entrada usa a senha em <code>data/password.txt</code>. O servidor está em{" "}
-        <code>localhost:8787</code>; a UI fala com o OpenCode por um proxy local.
+        <code>{window.location.host}</code>; a UI fala com o OpenCode por um proxy local.
       </p>
     </Sheet>
   )
@@ -947,7 +1045,7 @@ export function CostSheet({ open, onClose }: { open: boolean; onClose: () => voi
           <span className="sheet__note">Tabela por 1M · Go pode ser $0</span>
           <span className="spacer" />
           <button type="button" className="btn btn--ghost" onClick={() => void refreshQuota()}>
-            <RefreshCw /> Atualizar
+            Atualizar
           </button>
           <button type="button" className="btn btn--ghost" onClick={onClose}>
             Fechar
@@ -1031,7 +1129,7 @@ export function CostSheet({ open, onClose }: { open: boolean; onClose: () => voi
         <div className="cost-compare">
           <span className="field__label">Quanto custa cada modelo</span>
           <button type="button" className="btn btn--ghost cost-ai-btn" onClick={() => void askAi()} disabled={busy}>
-            {busy ? <span className="spinner" /> : <Sparkles />}
+            {busy ? <span className="spinner" /> : null}
             {busy ? "Analisando" : "Analisar"}
           </button>
         </div>
@@ -1217,7 +1315,7 @@ export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => v
       ) : !status.connected ? (
         <>
           <div className="github-card">
-            <Github />
+            <span className="github-mark" aria-hidden="true">GH</span>
             <div>
               <strong>Conectar GitHub</strong>
               <p>Abre o navegador, cola o código e pronto.</p>
@@ -1234,7 +1332,7 @@ export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => v
                   title="Copiar código"
                 >
                   {login.code || "…"}
-                  <Copy />
+                  <span className="github-code__copy">copiar</span>
                 </button>
               </div>
               <p className="sheet__note">
@@ -1248,14 +1346,14 @@ export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => v
           ) : null}
           <div className="cost-actions">
             <button type="button" className="btn btn--primary" onClick={() => void startLogin()} disabled={login?.status === "pending"}>
-              <Github /> Entrar com GitHub
+              Entrar com GitHub
             </button>
           </div>
         </>
       ) : (
         <>
           <div className="github-user">
-            {status.avatar ? <img src={status.avatar} alt="" /> : <Github />}
+            {status.avatar ? <img src={status.avatar} alt="" /> : <span className="github-mark">GH</span>}
             <div>
               <strong>@{status.login}</strong>
               <span>Conectado via GitHub CLI</span>
@@ -1300,7 +1398,7 @@ export function GitHubSheet({ open, onClose }: { open: boolean; onClose: () => v
           </label>
           <div className="cost-actions">
             <button type="button" className="btn btn--primary" onClick={() => void createRepo()} disabled={busy || !name.trim()}>
-              {busy ? <span className="spinner" /> : <ExternalLink />}
+              {busy ? <span className="spinner" /> : null}
               {busy ? "Criando e enviando…" : "Criar repositório público"}
             </button>
             <span className="sheet__note">Cria o repo e sobe a pasta do agente.</span>

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
-import { Check, ChevronDown, Search } from "./Glyphs"
 import type { ModelInfo, ModelRef } from "../types"
 import { cn } from "../lib"
 
@@ -65,8 +64,7 @@ export function ModelMenu({
       aria-label="Escolher modelo"
     >
       <div className="model-pop__search">
-          <Search />
-          <input
+            <input
             ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -103,7 +101,7 @@ export function ModelMenu({
                               ? `${Math.round(model.context / 1000)}k ctx`
                               : model.modelID}
                         </span>
-                        {selected ? <Check className="model-row__check" /> : null}
+                        {selected ? <span className="model-row__check">•</span> : null}
                       </button>
                       {selected && model.variants.length > 0 ? (
                         <div className="variant-row" role="group" aria-label="Esforço de raciocínio">
@@ -131,7 +129,7 @@ export function ModelMenu({
           {filtered.length === 0 ? <div className="palette__empty">Nenhum modelo para “{query}”.</div> : null}
         </div>
         <div className="model-pop__foot">
-          <ChevronDown style={{ width: 12, height: 12 }} />
+          <span aria-hidden="true">⌄</span>
           variante define o esforço de raciocínio
         </div>
       </div>

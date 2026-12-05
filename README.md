@@ -4,11 +4,11 @@
 
 > Projeto pessoal, aberto para quem quiser rodar o seu. Não é afiliado ao OpenCode, à Nous Research ou ao Hermes.
 
-![Interface do Casual no tema Papel](docs/preview.jpg)
+![Interface do Casual no tema claro](docs/preview.jpg)
 
 ## O que tem
 
-- **Agentes com nome, emoji, cor, persona, pasta própria, modelo e autonomia.**
+- **Agentes com nome, cor, persona, pasta própria, modelo e autonomia.**
 - **Chats simples** com o contexto global, separados dos agentes — o modo “ChatGPT” do Casual.
 - **Ações de chat** no botão direito ou no menu `...`: renomear, arquivar/desarquivar e excluir. Arquivadas ficam em uma seção recolhível.
 - **Memória persistente por agente**: cada turno concluído vira memória recuperável por BM25 lexical, com resumo e rotação; o agente lembra de conversas antigas mesmo fora da janela de contexto.
@@ -16,12 +16,12 @@
 - **Chat com streaming**, markdown, código com highlight, raciocínio recolhível e ledger vertical de ferramentas.
 - **Permissões inline**: leitura liberada; escrita, shell e acesso externo pedem aprovação com o recurso exato.
 - **Modelo e variante por conversa** (ex.: DeepSeek `low/high/max`).
-- **Painel da sessão** com agente, pasta, modelo, preço por 1M, contexto, números da conversa e arquivos tocados.
-- **Ícones Kubai line** (dois tons, animação no hover) e marca autoral em SVG — sem cara de Lucide.
+- **Interface tipográfica**: monogramas no lugar de emoji, controles em texto, dois temas (claro/escuro) e nenhum icon pack no chrome.
+- **Detalhes da sessão** no seletor de agente, no custo do topo e no rodapé de cada resposta.
 - **Mídia (Real Oficial)**: presets de prompt para imagem, thumbnail, vídeo e Xablau, com orçamento em créditos e confirmação antes de gastar. MCP remoto via OAuth.
 - **Cota e dólares do OpenCode Go** no topo, e **custos por modelo** (input/output/cache) com conta real de tokens.
 - **Anexos** (imagem, texto, PDF etc.) com menção `@arquivo`; o arquivo é salvo na pasta do agente.
-- **Ditado por voz** em pt-BR, fila enquanto a agente trabalha, busca, command palette (`Ctrl+K`), exportar `.md`, temas Papel/Tinta/Ametista, mobile.
+- **Ditado por voz** em pt-BR, fila enquanto a agente trabalha, busca, command palette (`Ctrl+K`), exportar `.md`, temas claro/escuro, mobile.
 - **24/7 no Windows**: tarefa agendada no logon, escondida, com reinício automático e watchdog do motor OpenCode.
 - **GitHub**: login OAuth via GitHub CLI e criação de repositório público a partir da pasta de um agente.
 - **Local-first**: sessões e ferramentas ficam no seu OpenCode; o Casual é o cliente.
@@ -166,17 +166,18 @@ O servidor precisa estar rodando (`node server.mjs`) para o proxy.
 
 ## Design
 
-O Casual usa a direção **Marginalia**: prosa em Newsreader, interface em Instrument Sans e
-números em monoespaçada. Três temas: Papel, Tinta e Ametista.
+O Casual passou por um **deslop**: prosa em Newsreader, interface em Instrument Sans,
+monogramas no lugar de avatares e **dois temas** — claro e escuro. Sem emoji, sem icon
+pack no chrome, sem gradiente roxo, sem cards em tudo, sem pílulas e sem rail de dashboard.
 
-- [`docs/ICONS.md`](docs/ICONS.md) — por que Kubai line, como os tons são derivados,
-  onde fica a marca autoral e como usar o wrapper.
+- [`docs/DESIGN.md`](docs/DESIGN.md) — os tells de UI gerada por IA, o que foi removido,
+  as regras de espaçamento/movimento e as referências do Reddit.
 
-![Conversa com o painel de sessão](docs/preview-chat.jpg)
+![Interface do Casual no tema escuro](docs/preview-ink.jpg)
 
-Referências estudadas para a UI: Linear, Vercel, Claude, ChatGPT, Perplexity, Raycast,
-LobeHub, Notion, Warp e Amie — mais os comentários do r/LocalLLaMA sobre cansaço de UI
-"bloated", settings escondidos e falta de contexto visível.
+Referências estudadas: Linear, Vercel, Claude, ChatGPT, Perplexity, Raycast, LobeHub,
+Notion, Warp e Amie — mais as discussões do r/LocalLLaMA sobre UI “bloated”,
+r/UI_Design sobre excesso de ícones e r/ClaudeAI sobre “AI slop”.
 
 ## Memória
 

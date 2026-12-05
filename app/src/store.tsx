@@ -137,7 +137,8 @@ const readLocal = (key: string, fallback: string) => {
 
 const initialTheme = (() => {
   const value = readLocal("casual.theme", "paper")
-  return value === "ink" || value === "amethyst" ? (value as Theme) : "paper"
+  if (value === "ink" || value === "amethyst") return "ink" as Theme
+  return "paper" as Theme
 })()
 
 export function CasualProvider({ children }: { children: ReactNode }) {

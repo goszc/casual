@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react"
 import { RefreshCw, Sparkles, WifiOff } from "./components/Glyphs"
 import { useCasual } from "./store"
-import { Login, Sidebar, StatusBar, Toasts, Topbar } from "./components/Chrome"
+import { Login, Sidebar, Toasts, Topbar } from "./components/Chrome"
 import { Thread } from "./components/Thread"
 import { Composer } from "./components/Composer"
-import { SessionRail } from "./components/SessionRail"
 import { MediaSheet } from "./components/MediaSheet"
 import { AgentDialog, CommandPalette, ContextSheet, CostSheet, GitHubSheet, SettingsSheet } from "./components/Dialogs"
 
@@ -36,26 +35,24 @@ export default function App() {
   const [costOpen, setCostOpen] = useState(false)
   const [githubOpen, setGithubOpen] = useState(false)
   const [mediaOpen, setMediaOpen] = useState(false)
-  const [railOpen, setRailOpen] = useState(() => {
-    try {
-      return localStorage.getItem("casual.rail") !== "0"
-    } catch {
-      return true
-    }
-  })
   const [seed, setSeed] = useState<{ text: string; id: number } | null>(null)
 
-  function toggleRail() {
-    setRailOpen((value) => {
-      const next = !value
-      try {
-        localStorage.setItem("casual.rail", next ? "1" : "0")
-      } catch {
-        // storage is optional
-      }
-      return next
-    })
-  }
+  useEffect(() => {
+    let frame = 0
+    function onMove(event: PointerEvent) {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        document.documentElement.style.setProperty("--mx", `${event.clientX}px`)
+        document.documentElement.style.setProperty("--my", `${event.clientY}px`)
+      })
+    }
+    window.addEventListener("pointermove", onMove, { passive: true })
+    return () => {
+      window.removeEventListener("pointermove", onMove)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -96,16 +93,14 @@ export default function App() {
     return (
       <div className="center-state" style={{ minHeight: "100dvh" }}>
         <div className="center-state__card">
-          <div className="center-state__icon">
-            <WifiOff />
-          </div>
+          <div className="center-state__mark">!</div>
           <h2>Não consegui falar com o OpenCode</h2>
           <p>{bootError}</p>
           <p className="sheet__note">
             O servidor do Casual está em <code>localhost:8787</code> e espera o OpenCode em <code>127.0.0.1:28894</code>.
           </p>
           <button type="button" className="btn btn--primary" onClick={() => void boot()}>
-            <RefreshCw /> Tentar de novo
+            Tentar de novo
           </button>
         </div>
       </div>
@@ -116,6 +111,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <div className="ambient" aria-hidden="true" />
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -123,19 +119,17 @@ export default function App() {
           void newChat()
           setSidebarOpen(false)
         }}
-        onEditAgent={(id) => setAgentDialog({ open: true, id })}
-        onOpenContext={() => setContextOpen(true)}
-        onOpenCosts={() => setCostOpen(true)}
-        onOpenGithub={() => setGithubOpen(true)}
-        onOpenMedia={() => setMediaOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
-        onOpenPalette={() => setPaletteOpen(true)}
       />
       <main className="main">
         <Topbar
           onMenu={() => setSidebarOpen(true)}
-          railOpen={railOpen}
-          onToggleRail={toggleRail}
+          onOpenContext={() => setContextOpen(true)}
+          onOpenCosts={() => setCostOpen(true)}
+          onOpenGithub={() => setGithubOpen(true)}
+          onOpenMedia={() => setMediaOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onEditAgent={(id) => setAgentDialog({ open: true, id })}
         />
         <div className="main__body">
           <div className="conversation">
@@ -152,21 +146,7 @@ export default function App() {
             />
             <Composer seed={seed} onOpenMedia={() => setMediaOpen(true)} />
           </div>
-          <SessionRail
-            open={railOpen}
-            onClose={() => {
-              setRailOpen(false)
-              try {
-                localStorage.setItem("casual.rail", "0")
-              } catch {
-                // storage is optional
-              }
-            }}
-            onOpenCosts={() => setCostOpen(true)}
-            onOpenGithub={() => setGithubOpen(true)}
-          />
         </div>
-        <StatusBar />
       </main>
 
       <CommandPalette

@@ -2,7 +2,6 @@ import { Children, isValidElement, useRef, useState, type ReactNode } from "reac
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import rehypeHighlight from "rehype-highlight"
-import { Check, Copy } from "./Glyphs"
 
 import { cn } from "../lib"
 
@@ -32,8 +31,7 @@ function CopyButton({
       aria-label={done ? "Copiado" : label}
       title={done ? "Copiado" : label}
     >
-      {done ? <Check /> : <Copy />}
-      {compact ? null : done ? "Copiado" : label}
+      {done ? "Copiado" : compact ? "copiar" : label}
     </button>
   )
 }

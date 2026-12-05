@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react"
-import { ArrowRight, Check, Copy, ImageIcon, Sparkles, VideoIcon, Wand } from "./Glyphs"
 import { Sheet } from "./Dialogs"
 import {
   IMAGE_PRESETS,
@@ -80,7 +79,6 @@ export function MediaSheet({
           <span className="sheet__note">Orça antes; só gasta com seu OK.</span>
           <span className="spacer" />
           <button type="button" className="btn btn--ghost" onClick={() => void copyPrompt()}>
-            {copied ? <Check /> : <Copy />}
             {copied ? "Copiado" : "Copiar"}
           </button>
           <button
@@ -92,7 +90,7 @@ export function MediaSheet({
               onClose()
             }}
           >
-            Usar no chat <ArrowRight />
+            Usar no chat →
           </button>
         </>
       }
@@ -103,19 +101,18 @@ export function MediaSheet({
           className={kind === "image" ? "active" : ""}
           onClick={() => switchKind("image")}
         >
-          <ImageIcon /> Imagem
+          Imagem
         </button>
         <button
           type="button"
           className={kind === "video" ? "active" : ""}
           onClick={() => switchKind("video")}
         >
-          <VideoIcon /> Vídeo
+          Vídeo
         </button>
       </div>
 
       <div className="media-intro">
-        <Wand />
         <p>
           Receita pronta para o <strong>Real Oficial</strong> via MCP. Você descreve a cena; o agente monta o
           orçamento, mostra os créditos e espera sua confirmação.
@@ -211,8 +208,8 @@ export function MediaSheet({
       </div>
 
       <p className="media-note">
-        <Sparkles /> Primeira vez? O MCP do Real Oficial pede um login único no OpenCode. Depois disso o
-        fluxo é orçar → confirmar → gerar.
+        Primeira vez? O MCP do Real Oficial pede um login único no OpenCode. Depois disso o fluxo é orçar →
+        confirmar → gerar.
       </p>
     </Sheet>
   )
