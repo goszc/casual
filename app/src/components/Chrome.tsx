@@ -298,6 +298,11 @@ export function Sidebar({
             placeholder="Buscar conversas"
             aria-label="Buscar conversas"
           />
+          {query ? (
+            <button type="button" className="side-search__clear" onClick={() => setQuery("")}>
+              limpar
+            </button>
+          ) : null}
         </div>
 
         <div className="side-scroll">
@@ -309,7 +314,14 @@ export function Sidebar({
               <span className="side-count">{current.length}</span>
             </div>
             {groups.length === 0 ? (
-              <p className="side-empty">{query ? "Nada encontrado." : "Nenhuma conversa."}</p>
+              <div className="side-empty">
+                <p>{query ? `Nada para “${query}”.` : "Nenhuma conversa ainda."}</p>
+                {!query ? (
+                  <button type="button" className="link-btn" onClick={onNewChat}>
+                    Começar uma conversa
+                  </button>
+                ) : null}
+              </div>
             ) : (
               groups.map(([label, list]) => (
                 <div key={label} className="chat-group">

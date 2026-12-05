@@ -336,7 +336,6 @@ function AssistantTurn({
           </div>
         ) : null}
         <div className={live ? "assistant__foot assistant__foot--live" : "assistant__foot"}>
-          {!live && message.text ? <CopyButton text={message.text} compact /> : null}
           {mode ? <span className="assistant__mode">{mode}</span> : null}
           {modelName ? (
             <span>
@@ -375,6 +374,7 @@ function AssistantTurn({
               <span>{formatMoney(message.cost)}</span>
             </>
           ) : null}
+          {!live && message.text ? <CopyButton text={message.text} compact /> : null}
         </div>
       </div>
     </div>
@@ -451,7 +451,7 @@ export function Thread({
     bottomRef.current = true
     setJump(false)
     const element = scrollRef.current
-    if (element) element.scrollTop = 0
+    if (element) element.scrollTop = element.scrollHeight
   }, [chat?.id])
 
   if (!agent) {
