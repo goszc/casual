@@ -17,7 +17,7 @@ const WORKSPACE = path.join(HOME, "Casual")
 const SHARED = path.join(WORKSPACE, "_shared")
 const GLOBAL_FILE = path.join(SHARED, "GLOBAL.md")
 
-const PORT = Number(process.env.CASUAL_PORT || 8787)
+const PORT = Number(process.env.CASUAL_PORT || 8788)
 const HOST = process.env.CASUAL_HOST || "0.0.0.0"
 const OPENCODE_URL = process.env.OPENCODE_URL || "http://127.0.0.1:28894"
 const OPENCODE_CLI =
@@ -258,12 +258,12 @@ function slugify(name) {
 
 function defaultAgent() {
   return {
-    id: "luna",
-    name: "Luna",
+    id: "nana",
+    name: "Nana",
     emoji: "🌙",
-    color: "#E8B15C",
+    color: "#B23A18",
     persona:
-      "Você é a Luna, uma assistente pessoal casual e afiada.\n" +
+      "Você é a Nana, uma assistente pessoal casual e afiada.\n" +
       "Fale como uma amiga inteligente: direta, calorosa e sem formalidade excessiva.\n" +
       "Você pode executar ações de verdade (ler e escrever arquivos, rodar comandos) quando isso ajudar.\n" +
       "Prefira respostas curtas; aprofunde quando o assunto pedir.\n" +

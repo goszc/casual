@@ -220,7 +220,7 @@ export function AgentGlyph({
   ...props
 }: IconProps & { id: string; emoji: string }) {
   const key =
-    id === "luna"
+    id === "luna" || id === "nana"
       ? "moon"
       : id === "grok"
         ? "bolt"

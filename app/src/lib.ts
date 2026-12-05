@@ -101,6 +101,7 @@ export function fuzzy(query: string, value: string) {
 export function agentTagline(id: string, name: string) {
   switch (id) {
     case "luna":
+    case "nana":
       return "Papo reto e ferramenta na mão."
     case "grok":
       return "Opinião sem filtro. Execução sem frescura."

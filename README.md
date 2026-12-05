@@ -50,7 +50,7 @@ Para rodar na hora:
 node server.mjs
 ```
 
-Abra `http://localhost:8787`. A senha para acesso de fora do PC é gerada em `data/password.txt` na primeira execução.
+Abra `http://localhost:8788`. A senha para acesso de fora do PC é gerada em `data/password.txt` na primeira execução.
 
 ### 24/7 no Windows
 
@@ -68,13 +68,13 @@ powershell -ExecutionPolicy Bypass -File remove-task.ps1
 
 ### Acesso de fora do PC
 
-Na mesma rede: `http://<ip-do-pc>:8787` + senha.
+Na mesma rede: `http://<ip-do-pc>:8788` + senha.
 
 Para internet, o caminho recomendado é **Tailscale** (HTTPS, sem abrir porta):
 
 1. Instale o Tailscale no PC e no celular, mesma conta.
-2. `tailscale ip -4` e abra `http://<ip-tailscale>:8787`.
-3. Opcional: `tailscale serve --bg 8787` para HTTPS em `https://<maquina>.<tailnet>.ts.net`.
+2. `tailscale ip -4` e abra `http://<ip-tailscale>:8788`.
+3. Opcional: `tailscale serve --bg 8788` para HTTPS em `https://<maquina>.<tailnet>.ts.net`.
 
 > A partir desta versão, o app só entra sem senha quando o `Host` é `localhost`/`127.0.0.1` **e** não há headers de proxy. Acesso por túnel/LAN sempre pede login.
 
@@ -94,7 +94,7 @@ Variáveis:
 ```text
 OPENCODE_URL=http://127.0.0.1:28894   # servidor do OpenCode
 CASUAL_HOST=0.0.0.0                   # interface de rede
-CASUAL_PORT=8787                      # porta
+CASUAL_PORT=8788                      # porta
 GH_CLI=C:\Program Files\GitHub CLI\gh.exe
 ```
 
@@ -158,7 +158,7 @@ install-task.ps1          # tarefa agendada 24/7
 ```powershell
 cd app
 npm install
-npm run dev     # http://127.0.0.1:5173 com proxy para :8787
+npm run dev     # http://127.0.0.1:5173 com proxy para :8788
 npm run build   # gera ../public
 ```
 

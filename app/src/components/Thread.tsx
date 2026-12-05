@@ -216,19 +216,28 @@ function Suggestions({
   const now = new Date()
   const greeting = now.getHours() < 12 ? "Bom dia" : now.getHours() < 18 ? "Boa tarde" : "Boa noite"
   const dateLabel = now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })
-  const ideas = [
-    { title: "Pôr o dia em ordem", detail: "O que eu tenho pra hoje, do mais urgente pro resto." },
-    { title: "Desenferrujar um texto", detail: "Reescreve essa mensagem pra soar humana, não corporativa." },
-    { title: "Explicar sem jargão", detail: "Me explica isso como se eu tivesse 12 anos e pressa." },
-    { title: "Mexer nos arquivos", detail: "Abre a pasta, resolve e me mostra o que mudou." },
-  ]
+  const ideas = plain
+    ? [
+        { title: "Escrever sem travar", detail: "Me ajuda a começar um texto que eu venho adiando." },
+        { title: "Pensar em voz alta", detail: "Organiza essa ideia bagunçada comigo, uma pergunta por vez." },
+        { title: "Explicar sem jargão", detail: "Me explica isso como se eu tivesse 12 anos e pressa." },
+        { title: "Cortar gordura", detail: "Reescreve esse texto mais curto sem perder o que importa." },
+      ]
+    : [
+        { title: "Pôr o dia em ordem", detail: "O que eu tenho pra hoje, do mais urgente pro resto." },
+        { title: "Desenferrujar um texto", detail: "Reescreve essa mensagem pra soar humana, não corporativa." },
+        { title: "Explicar sem jargão", detail: "Me explica isso como se eu tivesse 12 anos e pressa." },
+        { title: "Mexer nos arquivos", detail: "Abre a pasta, resolve e me mostra o que mudou." },
+      ]
 
   return (
     <div className="welcome" style={{ ["--agent-color" as string]: agent.color }}>
       <div className="welcome__date">{dateLabel}</div>
       <h1 className="welcome__title">{plain ? "Conversa direta." : `${greeting}.`}</h1>
       <p className="welcome__lead">
-        {plain ? "Sem persona. Apenas o contexto global." : `${agent.name} · ${agentTagline(agent.id, agent.name)}`}
+        {plain
+          ? "Chat simples, com o contexto global — sem persona e sem pasta de agente."
+          : `${agent.name} · ${agentTagline(agent.id, agent.name)}`}
       </p>
 
       <div className="prompts">

@@ -7,14 +7,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $taskName = "OpenCode Casual"
 
-# Libera as portas do app (dev server e instancia antiga)
-foreach ($port in 8787, 5173) {
-  Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue | ForEach-Object {
-    Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
-  }
-}
-Start-Sleep -Seconds 1
-
+# Nao mata processos de outras portas: o Casual usa 8788 e a 8787 fica livre para outros apps.
 $action = New-ScheduledTaskAction -Execute "powershell.exe" `
   -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$here\start.ps1`"" `
   -WorkingDirectory $here
@@ -36,9 +29,9 @@ Start-ScheduledTask -TaskName $taskName
 Start-Sleep -Seconds 3
 
 try {
-  $health = Invoke-RestMethod -Uri "http://localhost:8787/api/health" -TimeoutSec 10
+  $health = Invoke-RestMethod -Uri "http://localhost:8788/api/health" -TimeoutSec 10
   if ($health.ok) {
-    Write-Host "OK - Casual esta em http://localhost:8787" -ForegroundColor Green
+    Write-Host "OK - Casual esta em http://localhost:8788" -ForegroundColor Green
   } else {
     Write-Host "A tarefa subiu, mas o health check nao confirmou." -ForegroundColor Yellow
   }

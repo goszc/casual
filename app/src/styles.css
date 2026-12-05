@@ -5890,6 +5890,8 @@ body::after,
   .prompt { padding: 13px 0; }
   .statusbar { display: none; }
   .topbar { min-height: 56px; }
+  .topbar .model-btn { min-height: 44px; padding: 0 6px; }
+  .composer .model-btn { min-height: 36px; }
   .mobile-menu,
   .topbar__more,
   .sidebar__close {
@@ -5905,8 +5907,9 @@ body::after,
   .text-btn { min-height: 36px; padding: 7px 8px; }
   .chat-row { min-height: 44px; padding: 10px 6px; grid-template-columns: 16px minmax(0, 1fr); }
   .chat-row__time { display: none; }
-  .chat-row__tools { opacity: 1; background: none; }
-  .chat-row__tool { width: 34px; height: 34px; }
+  .chat-row__tools,
+  .chat-row.active + .chat-row__tools { opacity: 1; background: none; }
+  .chat-row__tool { width: 44px; height: 44px; }
   .agent-menu { min-width: calc(100vw - 20px); max-width: 320px; }
   .topbar-menu button { min-height: 42px; }
   .model-pop {
